@@ -1,0 +1,142 @@
+@import url("styles-base.css");
+
+/* Reliable local hero fallback: no third-party player is loaded above the fold. */
+.hero {
+  background: #070707 url("assets/mg-hero.webp") 54% 52% / cover no-repeat;
+}
+
+.hero-media iframe {
+  display: none;
+}
+
+.video-poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  padding: 1.25rem;
+  overflow: hidden;
+  border: 0;
+  color: var(--ink);
+  background: #111;
+  cursor: pointer;
+  font-family: var(--sans);
+  text-align: left;
+}
+
+.video-poster::before,
+.video-poster::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+}
+
+.video-poster::after {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.62));
+}
+
+.poster-puppet {
+  background:
+    radial-gradient(circle at 70% 34%, rgba(174, 172, 229, 0.82), transparent 4%),
+    radial-gradient(circle at 64% 41%, rgba(67, 52, 109, 0.85), transparent 17%),
+    radial-gradient(circle at 36% 66%, rgba(136, 40, 72, 0.52), transparent 24%),
+    #08070d;
+}
+
+.poster-puppet::before {
+  opacity: 0.32;
+  background: repeating-linear-gradient(72deg, transparent 0 11%, rgba(255, 255, 255, 0.22) 11.1% 11.3%, transparent 11.4% 22%);
+}
+
+.poster-awakening {
+  background:
+    radial-gradient(circle at 68% 45%, rgba(255, 36, 36, 0.74), transparent 2%),
+    radial-gradient(circle at 68% 45%, rgba(129, 10, 20, 0.54), transparent 12%),
+    linear-gradient(126deg, #090909 32%, #1e0507 69%, #060606);
+}
+
+.poster-awakening::before {
+  left: 56%;
+  top: 28%;
+  width: 22%;
+  height: 44%;
+  border: 1px solid rgba(255, 88, 88, 0.34);
+  border-radius: 50%;
+  box-shadow: 0 0 40px rgba(255, 0, 0, 0.2);
+  transform: rotate(-18deg);
+}
+
+.poster-lotus,
+.poster-value {
+  background-position: center;
+  background-size: cover;
+}
+
+.poster-lotus {
+  background-image: url("assets/mg-hero.webp");
+}
+
+.poster-value {
+  background-image: url("assets/mg-city-front.webp");
+}
+
+.poster-number,
+.poster-title,
+.poster-play {
+  position: relative;
+  z-index: 2;
+}
+
+.poster-number {
+  align-self: start;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.poster-title {
+  align-self: end;
+  max-width: 7ch;
+  margin-bottom: 0.15rem;
+  font-family: var(--serif);
+  font-size: clamp(2.3rem, 4vw, 4.2rem);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 0.78;
+}
+
+.poster-title em {
+  color: rgba(255, 255, 255, 0.66);
+  font-weight: 400;
+}
+
+.poster-play {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  display: grid;
+  width: 3.4rem;
+  height: 3.4rem;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(10px);
+  transition: 240ms ease;
+}
+
+.video-poster:hover .poster-play,
+.video-poster:focus-visible .poster-play {
+  color: #070707;
+  border-color: var(--acid);
+  background: var(--acid);
+  transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero { background-attachment: scroll; }
+}
