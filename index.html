@@ -6,11 +6,14 @@
     <meta
       name="description"
       content="Morgan Bok — AI Designer and Creative Technologist creating AI-native visuals, brand content, and motion experiences."
+      data-i18n-content="meta.description"
     />
     <meta name="theme-color" content="#070707" />
     <title>Morgan Bok — AI Designer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://player.vimeo.com" />
+    <link rel="preconnect" href="https://i.vimeocdn.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600&display=swap"
       rel="stylesheet"
@@ -18,23 +21,30 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
 
     <header class="site-header" data-header>
-      <nav class="nav glass" aria-label="Primary navigation">
-        <a class="brand" href="#top" aria-label="Morgan Bok — home">
+      <nav class="nav glass" aria-label="Primary navigation" data-i18n-aria="a11y.navigation">
+        <a class="brand" href="#top" aria-label="Morgan Bok — home" data-i18n-aria="a11y.home">
           <span class="brand-mark" aria-hidden="true">M</span>
           <span>Morgan Bok</span>
         </a>
         <div class="nav-links">
-          <a href="#work">Work</a>
-          <a href="#motion">Motion</a>
-          <a href="#profile">Profile</a>
+          <a href="#work" data-i18n="nav.work">Work</a>
+          <a href="#motion" data-i18n="nav.motion">Motion</a>
+          <a href="#profile" data-i18n="nav.profile">Profile</a>
         </div>
-        <a class="nav-status" href="#contact">
-          <span class="status-dot" aria-hidden="true"></span>
-          Available
-        </a>
+        <div class="nav-actions">
+          <button class="language-toggle" type="button" data-language-toggle aria-label="切换到中文">
+            <span data-language-current>EN</span>
+            <span class="language-divider" aria-hidden="true">/</span>
+            <span data-language-next>中</span>
+          </button>
+          <a class="nav-status" href="#contact">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span data-i18n="nav.available">Available</span>
+          </a>
+        </div>
       </nav>
     </header>
 
@@ -42,68 +52,69 @@
       <section class="hero" id="top" aria-labelledby="hero-title">
         <div class="hero-media" aria-hidden="true">
           <iframe
-            src="https://player.vimeo.com/video/1221435089?background=1&amp;autoplay=1&amp;loop=1&amp;muted=1&amp;autopause=0&amp;controls=0"
-            title="AI narrative film — Puppet Strings"
+            src="https://player.vimeo.com/video/1223311851?background=1&amp;autoplay=1&amp;loop=1&amp;muted=1&amp;autopause=0&amp;controls=0&amp;dnt=1"
+            title="Butterfly — AI motion study"
             allow="autoplay; fullscreen; picture-in-picture"
             loading="eager"
+            tabindex="-1"
           ></iframe>
         </div>
         <div class="hero-shade" aria-hidden="true"></div>
         <div class="hero-noise" aria-hidden="true"></div>
 
         <div class="hero-content">
-          <p class="eyebrow reveal">AI DESIGNER · CREATIVE TECHNOLOGIST</p>
-          <h1 id="hero-title" class="reveal">
+          <p class="eyebrow reveal" data-i18n="hero.eyebrow">AI DESIGNER · CREATIVE TECHNOLOGIST</p>
+          <h1 id="hero-title" class="reveal" data-i18n-html="hero.title">
             Intelligence, shaped
             <span>into <em>images.</em></span>
           </h1>
           <div class="hero-bottom reveal">
-            <p>
+            <p data-i18n="hero.copy">
               I build AI-native visual worlds for brands—combining art direction,
               controlled generation, and motion craft into work made to ship.
             </p>
-            <a class="round-link" href="#work" aria-label="View selected work">
-              <span>Selected work</span>
+            <a class="round-link" href="#work" aria-label="View selected work" data-i18n-aria="a11y.selectedWork">
+              <span data-i18n="hero.cta">Selected work</span>
               <span class="round-link-icon" aria-hidden="true">↘</span>
             </a>
           </div>
         </div>
 
         <div class="hero-meta" aria-hidden="true">
-          <span>Based in Malaysia / Shanghai</span>
-          <span>Scroll to explore</span>
+          <span data-i18n="hero.location">Based in Malaysia / Shanghai</span>
+          <span data-i18n="hero.scroll">Scroll to explore</span>
         </div>
       </section>
 
-      <section class="signal-strip" aria-label="Selected capabilities">
+      <section class="signal-strip" aria-label="Selected capabilities" data-i18n-aria="a11y.capabilities">
         <div class="signal-track">
-          <span>AI VISUAL DIRECTION</span><i>✦</i>
-          <span>PRODUCT CONSISTENCY</span><i>✦</i>
-          <span>COMFYUI WORKFLOWS</span><i>✦</i>
-          <span>BRAND CONTENT</span><i>✦</i>
-          <span>MOTION DESIGN</span><i>✦</i>
-          <span>AI VISUAL DIRECTION</span><i>✦</i>
-          <span>PRODUCT CONSISTENCY</span><i>✦</i>
+          <span data-i18n="signal.visual">AI VISUAL DIRECTION</span><i>✦</i>
+          <span data-i18n="signal.product">PRODUCT CONSISTENCY</span><i>✦</i>
+          <span data-i18n="signal.workflow">COMFYUI WORKFLOWS</span><i>✦</i>
+          <span data-i18n="signal.brand">BRAND CONTENT</span><i>✦</i>
+          <span data-i18n="signal.motion">MOTION DESIGN</span><i>✦</i>
+          <span data-i18n="signal.visual">AI VISUAL DIRECTION</span><i>✦</i>
+          <span data-i18n="signal.product">PRODUCT CONSISTENCY</span><i>✦</i>
         </div>
       </section>
 
       <section class="intro section-shell" aria-labelledby="intro-title">
-        <p class="section-label reveal">01 / PRACTICE</p>
+        <p class="section-label reveal" data-i18n="intro.label">01 / PRACTICE</p>
         <div class="intro-grid">
-          <h2 id="intro-title" class="display-title reveal">
+          <h2 id="intro-title" class="display-title reveal" data-i18n-html="intro.title">
             Creative judgment,<br />engineered for <em>scale.</em>
           </h2>
           <div class="intro-copy reveal">
-            <p>
+            <p data-i18n="intro.copy">
               My practice sits between image-making and systems thinking. I turn
               visual direction into repeatable AI workflows—then refine every frame
               with the standards of photography, design, and commercial production.
             </p>
-            <div class="proof-grid" aria-label="Project highlights">
-              <div><strong>500+</strong><span>Automotive frames delivered</span></div>
-              <div><strong>1:1</strong><span>Product-detail fidelity</span></div>
-              <div><strong>02</strong><span>Person core project team</span></div>
-              <div><strong>04</strong><span>Cross-media disciplines</span></div>
+            <div class="proof-grid" aria-label="Project highlights" data-i18n-aria="a11y.highlights">
+              <div><strong>500+</strong><span data-i18n="proof.frames">Automotive frames delivered</span></div>
+              <div><strong>1:1</strong><span data-i18n="proof.fidelity">Product-detail fidelity</span></div>
+              <div><strong>02</strong><span data-i18n="proof.team">Person core project team</span></div>
+              <div><strong>04</strong><span data-i18n="proof.disciplines">Cross-media disciplines</span></div>
             </div>
           </div>
         </div>
@@ -112,95 +123,63 @@
       <section class="work section-shell" id="work" aria-labelledby="work-title">
         <div class="section-heading reveal">
           <div>
-            <p class="section-label">02 / SELECTED WORK</p>
-            <h2 id="work-title">Case studies</h2>
+            <p class="section-label" data-i18n="work.label">02 / SELECTED WORK</p>
+            <h2 id="work-title" data-i18n="work.title">Case studies</h2>
           </div>
-          <p>Selected projects across automotive, product, and AI-generated imagery.</p>
+          <p data-i18n="work.intro">Selected projects across automotive, product, and AI-generated imagery.</p>
         </div>
 
         <article class="case case-featured reveal">
           <div class="case-cover media-frame">
-            <img
-              src="assets/mg-hero.webp"
-              alt="MG concept vehicle in a cinematic waterfront setting"
-              width="1800"
-              height="1200"
-              fetchpriority="high"
-            />
+            <img src="assets/mg-hero.webp" alt="MG concept vehicle in a cinematic waterfront setting" data-i18n-alt="alt.mgHero" width="1800" height="1200" fetchpriority="high" />
             <div class="image-glow" aria-hidden="true"></div>
             <div class="case-index">01</div>
           </div>
 
           <div class="case-info">
             <div>
-              <p class="case-kicker">MG · AI AUTOMOTIVE VISUALS</p>
-              <h3>Pre-launch imagery built around product truth.</h3>
+              <p class="case-kicker" data-i18n="mg.kicker">MG · AI AUTOMOTIVE VISUALS</p>
+              <h3 data-i18n="mg.title">Pre-launch imagery built around product truth.</h3>
             </div>
             <div class="case-description">
-              <p>
-                Commissioned to create street-photography-style campaign imagery for
-                a new vehicle programme. The challenge was to preserve factory-defined
-                proportions and product details while placing the car inside believable,
-                culturally specific environments.
-              </p>
+              <p data-i18n="mg.copy">Commissioned to create street-photography-style campaign imagery for a new vehicle programme. The challenge was to preserve factory-defined proportions and product details while placing the car inside believable, culturally specific environments.</p>
               <dl class="case-meta">
-                <div><dt>Role</dt><dd>AI Visual Designer</dd></div>
-                <div><dt>Focus</dt><dd>Consistency / Art Direction / Retouching</dd></div>
-                <div><dt>Output</dt><dd>500 contextual product images</dd></div>
+                <div><dt data-i18n="meta.role">Role</dt><dd data-i18n="mg.role">AI Visual Designer</dd></div>
+                <div><dt data-i18n="meta.focus">Focus</dt><dd data-i18n="mg.focus">Consistency / Art Direction / Retouching</dd></div>
+                <div><dt data-i18n="meta.output">Output</dt><dd data-i18n="mg.output">500 contextual product images</dd></div>
               </dl>
             </div>
           </div>
 
-          <div class="mg-gallery gallery-grid" aria-label="MG project image gallery">
-            <figure class="gallery-wide">
-              <img src="assets/mg-lotus.webp" alt="Silver MG vehicle framed by lotus flowers" loading="lazy" />
-            </figure>
-            <figure>
-              <img src="assets/mg-purple-front.webp" alt="Purple MG vehicle viewed from the front" loading="lazy" />
-            </figure>
-            <figure>
-              <img src="assets/mg-city-front.webp" alt="Silver MG vehicle photographed on a tree-lined city street" loading="lazy" />
-            </figure>
-            <figure>
-              <img src="assets/mg-architecture.webp" alt="Silver MG vehicle beside historic city architecture" loading="lazy" />
-            </figure>
-            <figure class="gallery-wide">
-              <img src="assets/mg-night.webp" alt="Silver MG vehicle in a warm night street scene" loading="lazy" />
-            </figure>
+          <div class="mg-gallery gallery-grid" aria-label="MG project image gallery" data-i18n-aria="a11y.mgGallery">
+            <figure class="gallery-wide"><img src="assets/mg-lotus.webp" alt="Silver MG vehicle framed by lotus flowers" loading="lazy" /></figure>
+            <figure><img src="assets/mg-purple-front.webp" alt="Purple MG vehicle viewed from the front" loading="lazy" /></figure>
+            <figure><img src="assets/mg-city-front.webp" alt="Silver MG vehicle photographed on a tree-lined city street" loading="lazy" /></figure>
+            <figure><img src="assets/mg-architecture.webp" alt="Silver MG vehicle beside historic city architecture" loading="lazy" /></figure>
+            <figure class="gallery-wide"><img src="assets/mg-night.webp" alt="Silver MG vehicle in a warm night street scene" loading="lazy" /></figure>
           </div>
-          <p class="nda-note">Selected portfolio frames. Publication subject to client approval.</p>
+          <p class="nda-note" data-i18n="mg.nda">Selected portfolio frames. Publication subject to client approval.</p>
         </article>
 
         <article class="case reveal">
           <div class="case-info compact">
             <div>
-              <p class="case-kicker">FOOD PRODUCT VISUAL SYSTEM</p>
-              <h3>From raw product to appetite-led campaign imagery.</h3>
+              <p class="case-kicker" data-i18n="food.kicker">FOOD PRODUCT VISUAL SYSTEM</p>
+              <h3 data-i18n="food.title">From raw product to appetite-led campaign imagery.</h3>
             </div>
             <div class="case-description">
-              <p>
-                A visual campaign commissioned by a beef producer, spanning home-cooked
-                serving scenes, premium gifting, and raw-product hero photography. The
-                system gives one product range distinct commercial moods without losing
-                material realism.
-              </p>
+              <p data-i18n="food.copy">A visual campaign commissioned by a beef producer, spanning home-cooked serving scenes, premium gifting, and raw-product hero photography. The system gives one product range distinct commercial moods without losing material realism.</p>
               <dl class="case-meta">
-                <div><dt>Role</dt><dd>AI Image Creator / Visual Designer</dd></div>
-                <div><dt>Focus</dt><dd>Food realism / Composition / Campaign range</dd></div>
+                <div><dt data-i18n="meta.role">Role</dt><dd data-i18n="food.role">AI Image Creator / Visual Designer</dd></div>
+                <div><dt data-i18n="meta.focus">Focus</dt><dd data-i18n="food.focus">Food realism / Composition / Campaign range</dd></div>
               </dl>
             </div>
           </div>
 
-          <div class="food-gallery" aria-label="Food visual project image gallery">
-            <figure class="food-tall">
-              <img src="assets/beef-gift.webp" alt="Premium wagyu gift presentation with atmospheric smoke" loading="lazy" />
-            </figure>
-            <figure>
-              <img src="assets/beef-raw.webp" alt="Raw marbled beef photographed on a black reflective surface" loading="lazy" />
-            </figure>
-            <figure>
-              <img src="assets/beef-cooked.webp" alt="Cooked steak with vegetables in a home kitchen" loading="lazy" />
-            </figure>
+          <div class="food-gallery" aria-label="Food visual project image gallery" data-i18n-aria="a11y.foodGallery">
+            <figure class="food-tall"><img src="assets/beef-gift.webp" alt="Premium wagyu gift presentation with atmospheric smoke" loading="lazy" /></figure>
+            <figure><img src="assets/beef-raw.webp" alt="Raw marbled beef photographed on a black reflective surface" loading="lazy" /></figure>
+            <figure><img src="assets/beef-cooked.webp" alt="Cooked steak with vegetables in a home kitchen" loading="lazy" /></figure>
           </div>
         </article>
       </section>
@@ -208,141 +187,100 @@
       <section class="motion section-shell" id="motion" aria-labelledby="motion-title">
         <div class="section-heading reveal">
           <div>
-            <p class="section-label">03 / MOTION</p>
-            <h2 id="motion-title">Moving worlds</h2>
+            <p class="section-label" data-i18n="motion.label">03 / MOTION</p>
+            <h2 id="motion-title" data-i18n="motion.title">Moving worlds</h2>
           </div>
-          <p>Concept films, character-led narratives, and automotive motion studies.</p>
+          <p data-i18n="motion.intro">Concept films, character-led narratives, and automotive motion studies.</p>
         </div>
 
         <div class="motion-grid">
           <article class="motion-card reveal">
-            <div class="video-wrap">
-              <iframe
-                src="https://player.vimeo.com/video/1221435089?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;muted=1&amp;loop=1"
-                title="Puppet Strings AI narrative film"
-                allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-                loading="lazy"
-              ></iframe>
-            </div>
-            <div class="motion-copy">
-              <span>AI NARRATIVE FILM · MINIMAX H3</span>
-              <h3>Puppet Strings</h3>
-              <p>A dark visual allegory where movement, control, and revelation unfold through a single choreographed idea.</p>
-            </div>
+            <div class="video-wrap"><iframe src="https://player.vimeo.com/video/1221435089?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;muted=1&amp;loop=1" title="Puppet Strings AI narrative film" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" loading="lazy"></iframe></div>
+            <div class="motion-copy"><span data-i18n="film.oneKicker">AI NARRATIVE FILM · MINIMAX H3</span><h3>Puppet Strings</h3><p data-i18n="film.oneCopy">A dark visual allegory where movement, control, and revelation unfold through a single choreographed idea.</p></div>
           </article>
-
           <article class="motion-card reveal">
-            <div class="video-wrap">
-              <iframe
-                src="https://player.vimeo.com/video/1221436579?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;muted=1&amp;loop=1"
-                title="Uchiha Sasuke AI concept film"
-                allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-                loading="lazy"
-              ></iframe>
-            </div>
-            <div class="motion-copy">
-              <span>CONCEPT PV · AI MOTION DIRECTION</span>
-              <h3>Awakening</h3>
-              <p>A 15-second character concept built around escalating visual power, from the Sharingan reveal to the final heroic lock-up.</p>
-            </div>
+            <div class="video-wrap"><iframe src="https://player.vimeo.com/video/1221436579?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;muted=1&amp;loop=1" title="Uchiha Sasuke AI concept film" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" loading="lazy"></iframe></div>
+            <div class="motion-copy"><span data-i18n="film.twoKicker">CONCEPT PV · AI MOTION DIRECTION</span><h3>Awakening</h3><p data-i18n="film.twoCopy">A 15-second character concept built around escalating visual power, from the Sharingan reveal to the final heroic lock-up.</p></div>
           </article>
-
           <article class="motion-card reveal">
-            <div class="video-wrap">
-              <iframe
-                src="https://player.vimeo.com/video/1221437517?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;muted=1&amp;loop=1"
-                title="Lotus automotive heritage film"
-                allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-                loading="lazy"
-              ></iframe>
-            </div>
-            <div class="motion-copy">
-              <span>AUTOMOTIVE FILM · SEEDANCE 2.0</span>
-              <h3>Motion Through Time</h3>
-              <p>A continuous drive through Lotus history, connecting racing heritage, model evolution, and a modern brand spirit.</p>
-            </div>
+            <div class="video-wrap"><iframe src="https://player.vimeo.com/video/1221437517?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;muted=1&amp;loop=1" title="Lotus automotive heritage film" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" loading="lazy"></iframe></div>
+            <div class="motion-copy"><span data-i18n="film.threeKicker">AUTOMOTIVE FILM · SEEDANCE 2.0</span><h3>Motion Through Time</h3><p data-i18n="film.threeCopy">A continuous drive through Lotus history, connecting racing heritage, model evolution, and a modern brand spirit.</p></div>
           </article>
-
           <article class="motion-card reveal">
-            <div class="video-wrap">
-              <iframe
-                src="https://player.vimeo.com/video/1221438914?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;muted=1&amp;loop=1"
-                title="Dongchedi pre-owned vehicle commercial"
-                allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-                loading="lazy"
-              ></iframe>
-            </div>
-            <div class="motion-copy">
-              <span>COMMERCIAL CONTENT · AUTOMOTIVE</span>
-              <h3>Value, in Motion</h3>
-              <p>A concise product-led commercial translating vehicle features and value into an approachable, sales-ready story.</p>
-            </div>
+            <div class="video-wrap"><iframe src="https://player.vimeo.com/video/1221438914?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;muted=1&amp;loop=1" title="Dongchedi pre-owned vehicle commercial" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" loading="lazy"></iframe></div>
+            <div class="motion-copy"><span data-i18n="film.fourKicker">COMMERCIAL CONTENT · AUTOMOTIVE</span><h3>Value, in Motion</h3><p data-i18n="film.fourCopy">A concise product-led commercial translating vehicle features and value into an approachable, sales-ready story.</p></div>
           </article>
         </div>
       </section>
 
       <section class="profile section-shell" id="profile" aria-labelledby="profile-title">
-        <p class="section-label reveal">04 / PROFILE</p>
+        <p class="section-label reveal" data-i18n="profile.label">04 / PROFILE</p>
         <div class="profile-grid">
-          <h2 id="profile-title" class="display-title reveal">
-            I bridge visual instinct<br />with <em>technical systems.</em>
-          </h2>
+          <h2 id="profile-title" class="display-title reveal" data-i18n-html="profile.title">I bridge visual instinct<br />with <em>technical systems.</em></h2>
           <div class="profile-copy reveal">
-            <p class="profile-lead">
-              I’m Morgan Bok, an AI Designer and Creative Technologist with a B.Eng.
-              background in Microelectronics Science & Engineering from Fudan University.
-            </p>
-            <p>
-              I work across AI-generated imagery, brand content, and moving image—from
-              early concept development and controlled generation to retouching, editing,
-              and final delivery. My engineering training shapes a methodical approach:
-              prototype the workflow, test the variables, protect consistency, and make
-              every creative decision serve the final communication.
-            </p>
+            <p class="profile-lead" data-i18n="profile.lead">I’m Morgan Bok, an AI Designer and Creative Technologist with a B.Eng. background in Microelectronics Science & Engineering from Fudan University.</p>
+            <p data-i18n="profile.copy">I work across AI-generated imagery, brand content, and moving image—from early concept development and controlled generation to retouching, editing, and final delivery. My engineering training shapes a methodical approach: prototype the workflow, test the variables, protect consistency, and make every creative decision serve the final communication.</p>
           </div>
         </div>
 
+        <div class="capability-heading reveal">
+          <p class="section-label" data-i18n="scenes.label">SCENES / 04</p>
+          <p data-i18n="scenes.note">Four AI-generated studies, mapped to the way I think and make.</p>
+        </div>
+
         <div class="capability-grid reveal">
-          <article>
-            <span>01</span>
-            <h3>AI Content</h3>
-            <p>AIGC image generation, visual concepts, brand content, and AI video assets.</p>
+          <article class="capability-card">
+            <button class="capability-video" type="button" data-video-id="1223284647" data-video-key="scene.newspaper">
+              <img src="assets/scene-ai-content.webp" alt="A man reading a newspaper beneath a blue sky" data-i18n-alt="alt.newspaper" width="1268" height="714" loading="lazy" />
+              <span class="capability-index">01</span>
+              <span class="capability-play" aria-hidden="true">▶</span>
+              <span class="capability-watch" data-i18n="scenes.watch">Watch scene</span>
+            </button>
+            <div class="capability-copy"><h3>AI Content</h3><p data-i18n="capability.content">Narrative images, visual concepts, brand worlds, and AI video assets built around a clear idea.</p></div>
           </article>
-          <article>
-            <span>02</span>
-            <h3>Visual Design</h3>
-            <p>Campaign key visuals, social content, layout, and visual tone systems.</p>
+          <article class="capability-card">
+            <button class="capability-video" type="button" data-video-id="1223309738" data-video-key="scene.balloons">
+              <img src="assets/scene-visual-design.webp" alt="A man framed by red and black balloons" data-i18n-alt="alt.balloons" width="1268" height="714" loading="lazy" />
+              <span class="capability-index">02</span>
+              <span class="capability-play" aria-hidden="true">▶</span>
+              <span class="capability-watch" data-i18n="scenes.watch">Watch scene</span>
+            </button>
+            <div class="capability-copy"><h3>Visual Design</h3><p data-i18n="capability.visual">Art direction, campaign key visuals, layout, and distinctive visual systems for brands.</p></div>
           </article>
-          <article>
-            <span>03</span>
-            <h3>Photo & Motion</h3>
-            <p>Photography, image finishing, video editing, and commercial content production.</p>
+          <article class="capability-card">
+            <button class="capability-video" type="button" data-video-id="1223308242" data-video-key="scene.tea">
+              <img src="assets/scene-photo-motion.webp" alt="A cinematic wide-angle portrait of a man drinking tea" data-i18n-alt="alt.tea" width="1268" height="714" loading="lazy" />
+              <span class="capability-index">03</span>
+              <span class="capability-play" aria-hidden="true">▶</span>
+              <span class="capability-watch" data-i18n="scenes.watch">Watch scene</span>
+            </button>
+            <div class="capability-copy"><h3>Photo &amp; Motion</h3><p data-i18n="capability.motion">Photography, finishing, editing, and cinematic movement shaped for commercial delivery.</p></div>
           </article>
-          <article>
-            <span>04</span>
-            <h3>AI Workflow</h3>
-            <p>Stable Diffusion, ComfyUI, LoRA, ControlNet, inpainting, and consistency control.</p>
+          <article class="capability-card">
+            <button class="capability-video" type="button" data-video-id="1223308629" data-video-key="scene.subway">
+              <img src="assets/scene-ai-workflow.webp" alt="A man standing still inside a moving subway carriage" data-i18n-alt="alt.subway" width="1268" height="714" loading="lazy" />
+              <span class="capability-index">04</span>
+              <span class="capability-play" aria-hidden="true">▶</span>
+              <span class="capability-watch" data-i18n="scenes.watch">Watch scene</span>
+            </button>
+            <div class="capability-copy"><h3>AI Workflow</h3><p data-i18n="capability.workflow">Stable Diffusion, ComfyUI, LoRA, ControlNet, inpainting, and consistency control.</p></div>
           </article>
         </div>
 
-        <div class="tool-line reveal" aria-label="Selected tools">
-          <span>STABLE DIFFUSION</span>
-          <span>COMFYUI</span>
-          <span>LORA</span>
-          <span>CONTROLNET</span>
-          <span>IMAGE POST-PRODUCTION</span>
-          <span>VIDEO EDITING</span>
+        <div class="tool-line reveal" aria-label="Selected tools" data-i18n-aria="a11y.tools">
+          <span>STABLE DIFFUSION</span><span>COMFYUI</span><span>LORA</span><span>CONTROLNET</span>
+          <span data-i18n="tools.post">IMAGE POST-PRODUCTION</span><span data-i18n="tools.editing">VIDEO EDITING</span>
         </div>
       </section>
 
       <section class="contact" id="contact" aria-labelledby="contact-title">
         <div class="contact-orb" aria-hidden="true"></div>
         <div class="contact-content section-shell reveal">
-          <p class="section-label">05 / CONTACT</p>
-          <h2 id="contact-title">Let’s build what<br /><em>can’t be photographed yet.</em></h2>
+          <p class="section-label" data-i18n="contact.label">05 / CONTACT</p>
+          <h2 id="contact-title" data-i18n-html="contact.title">Let’s build what<br /><em>can’t be photographed yet.</em></h2>
           <div class="contact-bottom">
-            <p>Open to AI Design, AIGC, and creative technology opportunities.</p>
-            <span class="contact-placeholder">Contact details available on request</span>
+            <p data-i18n="contact.copy">Open to AI Design, AIGC, and creative technology opportunities.</p>
+            <span class="contact-placeholder" data-i18n="contact.details">Contact details available on request</span>
           </div>
         </div>
       </section>
@@ -350,8 +288,19 @@
 
     <footer class="footer section-shell">
       <p>© <span data-year></span> Morgan Bok</p>
-      <a href="#top">Back to top ↑</a>
+      <a href="#top" data-i18n="footer.top">Back to top ↑</a>
     </footer>
+
+    <div class="video-modal" data-video-modal hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="video-modal-backdrop" data-video-close></div>
+      <div class="video-modal-panel">
+        <div class="video-modal-bar">
+          <div><span data-i18n="modal.label">AI SCENE STUDY</span><h2 id="modal-title" data-modal-title>Scene study</h2></div>
+          <button type="button" class="video-modal-close" data-video-close aria-label="Close video" data-i18n-aria="a11y.close">×</button>
+        </div>
+        <div class="video-modal-frame" data-video-frame></div>
+      </div>
+    </div>
 
     <script src="script.js"></script>
   </body>

@@ -1,142 +1,111 @@
-@import url("styles-base.css");
+@import url("styles-layer.css");
 
-/* Reliable local hero fallback: no third-party player is loaded above the fold. */
 .hero {
-  background: #070707 url("assets/mg-hero.webp") 54% 52% / cover no-repeat;
+  background: #070707 url("assets/scene-visual-design.webp") 50% 50% / cover no-repeat;
 }
 
 .hero-media iframe {
-  display: none;
+  opacity: 0;
+  animation: none;
+  transition: opacity 1.2s ease;
 }
 
-.video-poster {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  width: 100%;
-  height: 100%;
-  padding: 1.25rem;
-  overflow: hidden;
-  border: 0;
-  color: var(--ink);
-  background: #111;
-  cursor: pointer;
-  font-family: var(--sans);
-  text-align: left;
+.hero-media.is-playing iframe {
+  opacity: 1;
 }
 
-.video-poster::before,
-.video-poster::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  pointer-events: none;
+/* Chinese typography uses a quieter scale and more deliberate line rhythm. */
+html[lang="zh-CN"] .hero h1 {
+  max-width: 12ch;
+  font-size: clamp(3.25rem, 6.2vw, 6.6rem);
+  letter-spacing: -0.03em;
+  line-height: 1.02;
 }
 
-.video-poster::after {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.62));
+html[lang="zh-CN"] .hero h1 span {
+  margin-top: 0.12em;
+  margin-left: clamp(0rem, 4vw, 4rem);
 }
 
-.poster-puppet {
-  background:
-    radial-gradient(circle at 70% 34%, rgba(174, 172, 229, 0.82), transparent 4%),
-    radial-gradient(circle at 64% 41%, rgba(67, 52, 109, 0.85), transparent 17%),
-    radial-gradient(circle at 36% 66%, rgba(136, 40, 72, 0.52), transparent 24%),
-    #08070d;
+html[lang="zh-CN"] .display-title {
+  font-size: clamp(2.65rem, 4.5vw, 4.8rem);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
-.poster-puppet::before {
-  opacity: 0.32;
-  background: repeating-linear-gradient(72deg, transparent 0 11%, rgba(255, 255, 255, 0.22) 11.1% 11.3%, transparent 11.4% 22%);
+html[lang="zh-CN"] .section-heading h2 {
+  font-size: clamp(2.35rem, 3.5vw, 3.65rem);
+  letter-spacing: -0.02em;
+  line-height: 1.04;
 }
 
-.poster-awakening {
-  background:
-    radial-gradient(circle at 68% 45%, rgba(255, 36, 36, 0.74), transparent 2%),
-    radial-gradient(circle at 68% 45%, rgba(129, 10, 20, 0.54), transparent 12%),
-    linear-gradient(126deg, #090909 32%, #1e0507 69%, #060606);
+html[lang="zh-CN"] .case-info h3 {
+  max-width: 19ch;
+  font-size: clamp(1.85rem, 2.55vw, 2.75rem);
+  letter-spacing: -0.015em;
+  line-height: 1.16;
 }
 
-.poster-awakening::before {
-  left: 56%;
-  top: 28%;
-  width: 22%;
-  height: 44%;
-  border: 1px solid rgba(255, 88, 88, 0.34);
-  border-radius: 50%;
-  box-shadow: 0 0 40px rgba(255, 0, 0, 0.2);
-  transform: rotate(-18deg);
+html[lang="zh-CN"] .profile-lead {
+  font-size: clamp(1.2rem, 1.65vw, 1.65rem) !important;
+  line-height: 1.55 !important;
 }
 
-.poster-lotus,
-.poster-value {
-  background-position: center;
-  background-size: cover;
+html[lang="zh-CN"] .motion-copy h3 {
+  font-size: clamp(1.7rem, 2.15vw, 2.35rem);
 }
 
-.poster-lotus {
-  background-image: url("assets/mg-hero.webp");
+html[lang="zh-CN"] .capability-grid .capability-copy h3 {
+  font-size: clamp(1.65rem, 2.2vw, 2.3rem);
+  line-height: 1;
 }
 
-.poster-value {
-  background-image: url("assets/mg-city-front.webp");
+html[lang="zh-CN"] .contact h2 {
+  font-size: clamp(3rem, 5.25vw, 5.5rem);
+  letter-spacing: -0.025em;
+  line-height: 1.06;
 }
 
-.poster-number,
-.poster-title,
-.poster-play {
-  position: relative;
-  z-index: 2;
-}
+@media (max-width: 680px) {
+  html[lang="zh-CN"] .hero h1 {
+    max-width: 10ch;
+    font-size: clamp(2.6rem, 11.5vw, 3.75rem);
+    line-height: 1.06;
+  }
 
-.poster-number {
-  align-self: start;
-  color: rgba(255, 255, 255, 0.66);
-  font-size: 0.58rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-}
+  html[lang="zh-CN"] .hero h1 span {
+    margin-left: 0;
+  }
 
-.poster-title {
-  align-self: end;
-  max-width: 7ch;
-  margin-bottom: 0.15rem;
-  font-family: var(--serif);
-  font-size: clamp(2.3rem, 4vw, 4.2rem);
-  font-weight: 400;
-  letter-spacing: -0.04em;
-  line-height: 0.78;
-}
+  html[lang="zh-CN"] .display-title {
+    font-size: clamp(2.25rem, 9.5vw, 3.1rem);
+    line-height: 1.15;
+  }
 
-.poster-title em {
-  color: rgba(255, 255, 255, 0.66);
-  font-weight: 400;
-}
+  html[lang="zh-CN"] .section-heading h2 {
+    font-size: clamp(2rem, 8.5vw, 2.55rem);
+  }
 
-.poster-play {
-  position: absolute;
-  right: 1.25rem;
-  bottom: 1.25rem;
-  display: grid;
-  width: 3.4rem;
-  height: 3.4rem;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(10px);
-  transition: 240ms ease;
-}
+  html[lang="zh-CN"] .case-info h3 {
+    font-size: clamp(1.75rem, 7.4vw, 2.25rem);
+    line-height: 1.22;
+  }
 
-.video-poster:hover .poster-play,
-.video-poster:focus-visible .poster-play {
-  color: #070707;
-  border-color: var(--acid);
-  background: var(--acid);
-  transform: scale(1.08);
+  html[lang="zh-CN"] .profile-lead {
+    font-size: clamp(1.12rem, 4.9vw, 1.38rem) !important;
+    line-height: 1.6 !important;
+  }
+
+  html[lang="zh-CN"] .capability-grid .capability-copy h3 {
+    font-size: 2rem;
+  }
+
+  html[lang="zh-CN"] .contact h2 {
+    font-size: clamp(2.6rem, 10.8vw, 3.5rem);
+    line-height: 1.1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero { background-attachment: scroll; }
+  .hero-media iframe { transition: none; }
 }
