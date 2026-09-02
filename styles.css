@@ -1,7 +1,7 @@
 @import url("styles-layer.css");
 
 .hero {
-  background: #070707 url("assets/scene-visual-design.webp") 50% 50% / cover no-repeat;
+  background: #070707 url("assets/hero-butterfly-cover.webp") 50% 50% / cover no-repeat;
 }
 
 .hero-media iframe {
