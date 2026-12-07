@@ -1,36 +1,30 @@
-# Morgan Bok 作品集网站
+# Morgan Bok — AI Visual & Motion Portfolio (4K Scroll Sequence + Director PiP Monitor)
 
-这是一个不需要数据库或服务器的静态网站，可直接部署到 Cloudflare Pages。
+基于 **Vite + Lenis + 原生 Canvas** 构建的电影级个人作品集网站，通过 241 帧 1080p WebP 序列帧实现苹果官网同款无卡顿滚动正放 / 倒退体验，并融合了低饱和灰雾粒子、35mm 微胶片颗粒、2.39:1 宽银幕开场拉幕、光学取景器光标、可拖拽导演画中画（PiP）监视弹窗与默认静音的 Web Audio 光学微音效。
 
-## 发布前需要补充
+## 数据维护
 
-1. 确认 MG 项目图片已经获得公开发布授权。
-2. 将 `index.html` 中的 `Contact details available on request` 替换为邮箱、LinkedIn 或其他公开联系方式。
-3. 如需调整英文名、所在地或岗位名称，直接修改 `index.html`。
+所有文案、中英文翻译、项目档案（含预留 `16:9` `media` 媒体位）、AI 模型矩阵及联系信息均集中在：
+- `src/data/resume.js`
 
-## 最简单的部署方式
+## 本地开发与构建
 
-1. 登录 GitHub，新建一个仓库，例如 `morgan-portfolio`。
-2. 将 `website` 文件夹内的全部内容上传到仓库根目录。
-3. 登录 Cloudflare，进入 `Workers & Pages`。
-4. 选择 `Create application` → `Pages` → `Connect to Git`。
-5. 选择刚创建的 GitHub 仓库。
-6. Framework preset 选择 `None`，Build command 留空，Build output directory 填写 `/`。
-7. 点击 `Save and Deploy`，发布后会获得一个 `*.pages.dev` 免费网址。
+```bash
+npm install
+npm run dev      # 本地预览（http://127.0.0.1:5173）
+npm run build    # 生成生产包到 dist/
+npm run preview  # 本地预览生产包
+```
 
-## 绑定自己的域名
+## GitHub Pages 自动部署
 
-1. 打开 Cloudflare Pages 项目。
-2. 进入 `Custom domains`。
-3. 点击 `Set up a domain`。
-4. 输入你的域名并按页面提示确认。
+仓库已内置 `.github/workflows/deploy.yml`：
+- 推送到 `main` 分支后自动执行 `npm ci && npm run build` 并将 `dist/` 部署至 GitHub Pages。
+- 请在 GitHub 仓库的 **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**，发布地址：
+  `https://morganbok.github.io/portfolio-website/`
 
-如果域名也在 Cloudflare 管理，DNS 通常会自动完成；在其他平台购买的域名，请按照 Cloudflare 提示添加 CNAME 记录。
+## 部署到 Cloudflare Pages / Vercel
 
-## Vimeo 视频设置
-
-发布后请在 Vimeo 的视频隐私设置中确认允许外部嵌入。如果设置为只允许指定域名，请把最终域名和 Cloudflare 提供的 `*.pages.dev` 域名都加入允许列表。
-
-## 更新网站
-
-以后只要在 GitHub 中修改文件并提交，Cloudflare Pages 会自动重新发布，无需手动维护服务器。
+构建配置兼容任意根目录托管平台（`base: "./"`）：
+- **Build command**: `npm run build`
+- **Build output directory**: `dist`
