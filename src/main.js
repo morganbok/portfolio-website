@@ -105,7 +105,7 @@ class PortfolioApp {
   }
 
   _initStage() {
-    const canvas = document.getElementById("cinema-canvas");
+    const videoEl = document.getElementById("cinema-video");
     const frameEl = document.querySelector("[data-stage-frame]");
     const atmoCanvas = document.getElementById("atmosphere-canvas");
     const slatsCanvas = document.getElementById("slats-backdrop");
@@ -124,7 +124,7 @@ class PortfolioApp {
       });
     }
 
-    this.stage = new CinemaScrollStage(canvas, frameEl, {
+    this.stage = new CinemaScrollStage(videoEl, frameEl, {
       onProgress: (ratio) => {
         if (this.loadFill) {
           this.loadFill.style.width = `${Math.round(ratio * 100)}%`;
@@ -155,7 +155,7 @@ class PortfolioApp {
       prevent: (node) => Boolean(node?.closest?.(".pip-modal.is-open")),
       virtualScroll: (data) => {
         if (data?.event?.type === "wheel") {
-          const maxStep = performance.now() < this._wakeupGuardUntil ? 75 : 135;
+          const maxStep = performance.now() < this._wakeupGuardUntil ? 95 : 260;
           data.deltaY = Math.max(-maxStep, Math.min(maxStep, data.deltaY));
         }
         return true;
@@ -177,14 +177,9 @@ class PortfolioApp {
     this.lenis.on("scroll", onScrollUpdate);
     window.addEventListener("scroll", onScrollUpdate, { passive: true });
 
-    let lastRafTime = performance.now();
-    let lenisClock = 0;
     const raf = (time) => {
-      const rawDt = Math.max(0, time - lastRafTime);
-      lastRafTime = time;
       if (!document.hidden) {
-        lenisClock += Math.min(rawDt, 40);
-        this.lenis.raf(lenisClock);
+        this.lenis.raf(time);
       }
       this._lenisRaf = requestAnimationFrame(raf);
     };
@@ -489,20 +484,22 @@ class PortfolioApp {
       if (!win) return;
 
       const op = bandOpacity(p, win.inA, win.inB, win.outA, win.outB);
-      const offsetPx = (p - win.center) * -42;
-      const blurPx = op > 0.96 ? 0 : Math.pow(1 - op, 1.5) * 6.0;
-      const focusScale = 0.985 + 0.015 * op;
-
-      panel.style.opacity = op.toFixed(3);
-      panel.style.filter = blurPx > 0.08 ? `blur(${blurPx.toFixed(2)}px)` : "none";
-      panel.style.transform = `translate3d(0, ${offsetPx.toFixed(1)}px, 0) scale(${focusScale.toFixed(4)})`;
-      panel.classList.toggle("is-interactive", op > 0.42);
-      panel.setAttribute("aria-hidden", op <= 0.1 ? "true" : "false");
-
       if (op > maxOpacity) {
         maxOpacity = op;
         dominantId = idx;
       }
+
+      const prevOp = panel._lastOp ?? -1;
+      if (op <= 0.001 && prevOp <= 0.001) return;
+      panel._lastOp = op;
+
+      const offsetPx = (p - win.center) * -42;
+      const focusScale = 0.985 + 0.015 * op;
+
+      panel.style.opacity = op.toFixed(3);
+      panel.style.transform = `translate3d(0, ${offsetPx.toFixed(1)}px, 0) scale(${focusScale.toFixed(4)})`;
+      panel.classList.toggle("is-interactive", op > 0.42);
+      panel.setAttribute("aria-hidden", op <= 0.1 ? "true" : "false");
     });
 
     // Sync directional mist scrim for readable contrast over video negative space
@@ -518,17 +515,17 @@ class PortfolioApp {
     }
 
     const prevDominant = this.lastDominantAct;
-    this.lastDominantAct = dominantId;
-    this.navLinks.forEach((btn) => {
-      btn.classList.toggle("is-active", Number(btn.dataset.navAct) === dominantId);
-    });
-    this._updateNavSlider(dominantId, false);
-
-    this.railDots.forEach((dot) => {
-      dot.classList.toggle("is-active", Number(dot.dataset.railDot) === dominantId);
-    });
-
     if (dominantId !== prevDominant) {
+      this.lastDominantAct = dominantId;
+      this.navLinks.forEach((btn) => {
+        btn.classList.toggle("is-active", Number(btn.dataset.navAct) === dominantId);
+      });
+      this._updateNavSlider(dominantId, false);
+
+      this.railDots.forEach((dot) => {
+        dot.classList.toggle("is-active", Number(dot.dataset.railDot) === dominantId);
+      });
+
       const targetDot = this.railDots.find((d) => Number(d.dataset.railDot) === dominantId);
       if (targetDot) {
         targetDot.classList.remove("is-pulse");

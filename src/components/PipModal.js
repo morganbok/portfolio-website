@@ -203,9 +203,15 @@ export class PipModal {
     const frStr = String(state.frameIndex + 1).padStart(3, "0");
     this.timecodeEl.textContent = `TC 00:${secStr} · FR ${frStr}/${state.totalFrames}`;
 
-    if (state.image && state.image.naturalWidth > 0) {
-      const ctx = this.miniCanvas.getContext("2d");
-      ctx.drawImage(state.image, 0, 0, this.miniCanvas.width, this.miniCanvas.height);
+    if (state.image) {
+      const src = state.image;
+      const ready =
+        (typeof src.videoWidth === "number" && src.videoWidth > 0 && src.readyState >= 2) ||
+        (typeof src.naturalWidth === "number" && src.naturalWidth > 0);
+      if (ready) {
+        const ctx = this.miniCanvas.getContext("2d");
+        ctx.drawImage(src, 0, 0, this.miniCanvas.width, this.miniCanvas.height);
+      }
     }
   }
 

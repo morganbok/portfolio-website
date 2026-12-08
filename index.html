@@ -72,7 +72,15 @@
     <div class="stage-viewport" data-stage-viewport aria-hidden="true">
       <canvas id="slats-backdrop" class="slats-backdrop"></canvas>
       <div class="stage-frame" data-stage-frame>
-        <canvas id="cinema-canvas" class="cinema-canvas"></canvas>
+        <img class="cinema-poster" data-cinema-poster src="./videos/mech-poster.webp" alt="" decoding="async" />
+        <video
+          id="cinema-video"
+          class="cinema-video"
+          muted
+          playsinline
+          preload="auto"
+          aria-hidden="true"
+        ></video>
         <canvas id="atmosphere-canvas" class="atmosphere-canvas"></canvas>
         <div class="stage-scrim scrim-left" data-stage-scrim></div>
       </div>

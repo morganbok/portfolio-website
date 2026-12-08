@@ -4,11 +4,11 @@ function smoothstep(edge0, edge1, x) {
 }
 
 export class CinemaScrollStage {
-  constructor(canvas, frameEl, options = {}) {
-    this.canvas = canvas;
+  constructor(videoEl, frameEl, options = {}) {
+    this.video = videoEl;
     this.frameEl = frameEl;
     this.viewportEl = frameEl?.parentElement || null;
-    this.ctx = canvas.getContext("2d", { alpha: false });
+    this.posterEl = frameEl?.querySelector("[data-cinema-poster]") || null;
 
     this.onProgress = options.onProgress || (() => {});
     this.onReady = options.onReady || (() => {});
@@ -18,209 +18,146 @@ export class CinemaScrollStage {
     this.duration = 10.05;
     const rawBase = import.meta.env?.BASE_URL ?? "./";
     this.baseUrl = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
-    this.pattern = "frames/frame_{index}.webp";
-    this.pad = 4;
 
-    this.frames = [];
-    this.loadedCount = 0;
+    this.blobUrl = null;
+    this.videoReady = false;
+    this.pendingSeekTime = null;
+    this.lastSeekTime = -1;
     this.targetP = 0;
     this.smoothP = 0;
     this.currentFrameIndex = 0;
-    this.lastDrawnIndex = -1;
-    this.lastDrawnZoom = -1;
     this.currentCardT = 0;
     this.scrollVel = 0;
-    this.lastWidth = 0;
-    this.lastHeight = 0;
+    this.lastZoom = -1;
+    this._lastEmittedP = -1;
+    this._lastEmittedFrame = -1;
+    this._lastEmittedCardT = -1;
+    this._forceEmit = true;
     this.readyFired = false;
     this.disposed = false;
 
-    this._initSequence();
-    this._bindEvents();
+    this._bindVideoEvents();
+    this._initMedia();
     this._startLoop();
   }
 
-  _frameUrl(zeroBasedIdx) {
-    const numStr = String(zeroBasedIdx + 1).padStart(this.pad, "0");
-    const cleanPattern = this.pattern.replace(/^\/+/, "");
-    return `${this.baseUrl}${cleanPattern.replace("{index}", numStr)}`;
+  _bindVideoEvents() {
+    if (!this.video) return;
+
+    this._onLoadedData = () => {
+      if (this.disposed || !this.video) return;
+      this.video.pause();
+      if (Number.isFinite(this.video.duration) && this.video.duration > 0) {
+        this.duration = this.video.duration;
+      }
+      const targetTime = Math.max(
+        0,
+        Math.min(this.duration - 0.02, this.smoothP * this.duration)
+      );
+      if (targetTime <= 0.02) {
+        this._markVideoReady();
+      } else {
+        this.lastSeekTime = targetTime;
+        this.video.currentTime = targetTime;
+      }
+    };
+
+    this._onSeeked = () => {
+      if (this.disposed || !this.video) return;
+      if (!this.videoReady) {
+        this._markVideoReady();
+      }
+      if (this.pendingSeekTime !== null) {
+        const next = this.pendingSeekTime;
+        this.pendingSeekTime = null;
+        this._requestVideoSeek(next);
+      }
+    };
+
+    this.video.addEventListener("loadeddata", this._onLoadedData);
+    this.video.addEventListener("seeked", this._onSeeked);
   }
 
-  _loadSingleFrame(idx) {
-    if (this.disposed || this.frames[idx]) {
-      return Promise.resolve(this.frames[idx]);
-    }
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => {
-        if (!this.disposed) {
-          this.frames[idx] = img;
-          this.loadedCount++;
-          this.onProgress(this.loadedCount / this.totalFrames);
-          // Re-draw immediately if this is the active frame
-          if (idx === this.currentFrameIndex) {
-            this.lastDrawnIndex = -1;
-          }
-        }
-        resolve(img);
-      };
-      img.onerror = () => {
-        if (!this.disposed) {
-          this.loadedCount++;
-          this.onProgress(this.loadedCount / this.totalFrames);
-        }
-        resolve(null);
-      };
-      img.src = this._frameUrl(idx);
+  _markVideoReady() {
+    if (this.videoReady || !this.video) return;
+    this.videoReady = true;
+    this.video.classList.add("is-ready");
+    this.onProgress(1);
+    this._forceEmit = true;
+  }
+
+  _fireReadyOnce() {
+    if (this.readyFired || this.disposed) return;
+    this.readyFired = true;
+    this.onReady();
+  }
+
+  async _initMedia() {
+    // 1. Reveal page right away as Hero poster decodes (max 300ms wait)
+    const posterPromise = new Promise((resolve) => {
+      if (!this.posterEl || (this.posterEl.complete && this.posterEl.naturalWidth > 0)) {
+        resolve();
+        return;
+      }
+      this.posterEl.addEventListener("load", resolve, { once: true });
+      this.posterEl.addEventListener("error", resolve, { once: true });
     });
-  }
+    await Promise.race([posterPromise, new Promise((r) => setTimeout(r, 300))]);
+    this._fireReadyOnce();
 
-  async _initSequence() {
+    if (this.disposed || !this.video) return;
+
+    // 2. Stream single All-Intra MP4 into an in-memory Blob URL for instant scrubbing
+    const videoUrl = `${this.baseUrl}videos/mech-bg-60fps.mp4`;
     try {
-      const res = await fetch(`${this.baseUrl}frames/meta.json`);
-      if (res.ok) {
-        const meta = await res.json();
-        this.totalFrames = Number(meta.count) || 603;
-        this.duration = Number(meta.duration) || 10.05;
-        this.pattern = meta.pattern || "frames/frame_{index}.webp";
-        this.pad = Number(meta.pad) || 4;
-      }
-    } catch {
-      // Use defaults
-    }
+      const res = await fetch(videoUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    if (this.disposed) return;
-    this.frames = new Array(this.totalFrames).fill(null);
-
-    // Stage 1: Priority skeleton (frame 0, 5 Act anchors, and 20 coarse keyframes)
-    const maxIdx = this.totalFrames - 1;
-    const prioritySet = new Set([
-      0,
-      Math.round(0.27 * maxIdx),
-      Math.round(0.51 * maxIdx),
-      Math.round(0.763 * maxIdx),
-      maxIdx,
-    ]);
-    const keyStep = Math.max(1, Math.floor(maxIdx / 20));
-    for (let i = 0; i <= maxIdx; i += keyStep) prioritySet.add(i);
-
-    const priorityList = Array.from(prioritySet).sort((a, b) => a - b);
-
-    const firstFramePromise = this._loadSingleFrame(0);
-    const timeoutPromise = new Promise((r) => setTimeout(r, 1200));
-
-    await Promise.race([
-      Promise.all([
-        firstFramePromise,
-        ...priorityList.filter((i) => i !== 0).map((i) => this._loadSingleFrame(i)),
-      ]),
-      timeoutPromise,
-    ]);
-
-    if (!this.readyFired && !this.disposed) {
-      this.readyFired = true;
-      this.onReady();
-    }
-
-    // Stage 2: Post-curtain grace delay so entrance curtain & Hero reveal stay locked at 60fps
-    await new Promise((r) => setTimeout(r, 450));
-    if (this.disposed) return;
-
-    // Stage 3: Scroll-aware idle-paced loader prioritized by proximity to currentFrameIndex
-    const queued = new Set();
-    for (let i = 0; i < this.totalFrames; i++) {
-      if (!prioritySet.has(i) && !this.frames[i]) queued.add(i);
-    }
-
-    const yieldBetweenBatches = () =>
-      new Promise((resolve) => {
-        if (typeof window.requestIdleCallback === "function") {
-          window.requestIdleCallback(() => resolve(), { timeout: 80 });
-        } else {
-          setTimeout(resolve, 35);
-        }
-      });
-
-    while (queued.size > 0 && !this.disposed) {
-      const center = this.currentFrameIndex;
-      const isActivelyScrolling = Math.abs(this.targetP - this.smoothP) > 0.008;
-      const batchSize = isActivelyScrolling ? 2 : 4;
-      const batch = [];
-
-      for (let b = 0; b < batchSize && queued.size > 0; b++) {
-        let bestIdx = -1;
-        let bestDist = Infinity;
-        for (const idx of queued) {
-          const d = Math.abs(idx - center);
-          if (d < bestDist) {
-            bestDist = d;
-            bestIdx = idx;
+      let blob;
+      const total = Number(res.headers.get("Content-Length")) || 0;
+      if (res.body && typeof res.body.getReader === "function") {
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done || this.disposed) break;
+          if (value) {
+            chunks.push(value);
+            received += value.byteLength;
+            if (total > 0) {
+              this.onProgress(Math.min(0.95, received / total));
+            }
           }
         }
-        if (bestIdx >= 0) {
-          queued.delete(bestIdx);
-          batch.push(bestIdx);
-        }
+        if (this.disposed) return;
+        blob = new Blob(chunks, { type: "video/mp4" });
+      } else {
+        blob = await res.blob();
+        if (this.disposed) return;
       }
 
-      if (batch.length > 0) {
-        await Promise.all(batch.map((idx) => this._loadSingleFrame(idx)));
-      }
-      if (queued.size > 0 && !this.disposed) {
-        await yieldBetweenBatches();
+      this.blobUrl = URL.createObjectURL(blob);
+      this.video.src = this.blobUrl;
+      this.video.load();
+    } catch {
+      if (!this.disposed && this.video) {
+        this.video.src = videoUrl;
+        this.video.load();
       }
     }
   }
 
-  _findNearestLoadedFrame(targetIdx) {
-    if (this.frames[targetIdx]) return { img: this.frames[targetIdx], idx: targetIdx };
-    for (let offset = 1; offset < this.totalFrames; offset++) {
-      const right = targetIdx + offset;
-      if (right < this.totalFrames && this.frames[right]) {
-        return { img: this.frames[right], idx: right };
-      }
-      const left = targetIdx - offset;
-      if (left >= 0 && this.frames[left]) {
-        return { img: this.frames[left], idx: left };
-      }
+  _requestVideoSeek(targetTime) {
+    if (!this.video || !this.videoReady) return;
+    const clamped = Math.max(0, Math.min(Math.max(0, this.duration - 0.02), targetTime));
+    if (Math.abs(clamped - this.lastSeekTime) < 0.004) return;
+    if (this.video.seeking) {
+      this.pendingSeekTime = clamped;
+      return;
     }
-    return null;
-  }
-
-  _resizeCanvasIfNeeded() {
-    const parent = this.frameEl || this.canvas.parentElement;
-    if (!parent) return false;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const rect = parent.getBoundingClientRect();
-    const w = Math.max(1, Math.round(rect.width * dpr));
-    const h = Math.max(1, Math.round(rect.height * dpr));
-    if (w !== this.lastWidth || h !== this.lastHeight) {
-      this.canvas.width = w;
-      this.canvas.height = h;
-      this.lastWidth = w;
-      this.lastHeight = h;
-      this.lastDrawnIndex = -1;
-      return true;
-    }
-    return false;
-  }
-
-  _drawCoverFrame(img, zoom) {
-    if (!img || !img.naturalWidth || !img.naturalHeight) return;
-    const cw = this.canvas.width;
-    const ch = this.canvas.height;
-    const iw = img.naturalWidth;
-    const ih = img.naturalHeight;
-
-    const baseScale = Math.max(cw / iw, ch / ih);
-    const scale = baseScale * zoom;
-    const dw = iw * scale;
-    const dh = ih * scale;
-    const dx = (cw - dw) * 0.5;
-    const dy = (ch - dh) * 0.5;
-
-    this.ctx.drawImage(img, dx, dy, dw, dh);
+    this.lastSeekTime = clamped;
+    this.video.currentTime = clamped;
   }
 
   _computeFraming(p) {
@@ -241,13 +178,6 @@ export class CinemaScrollStage {
     return { innerZoom, frameScale, borderRadius, borderAlpha, cardT };
   }
 
-  _bindEvents() {
-    this._onResize = () => {
-      this._resizeCanvasIfNeeded();
-    };
-    window.addEventListener("resize", this._onResize);
-  }
-
   setScrollProgress(p) {
     this.targetP = Math.max(0, Math.min(1, Number(p) || 0));
   }
@@ -264,14 +194,13 @@ export class CinemaScrollStage {
   }
 
   getState() {
-    const resolved = this._findNearestLoadedFrame(this.currentFrameIndex);
     return {
       progress: this.smoothP,
       frameIndex: this.currentFrameIndex,
       totalFrames: this.totalFrames,
       timeSec: this.smoothP * this.duration,
       cardT: this.currentCardT,
-      image: resolved ? resolved.img : null,
+      image: this.videoReady ? this.video : this.posterEl,
     };
   }
 
@@ -289,9 +218,9 @@ export class CinemaScrollStage {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      const lerpFactor = 1 - Math.exp(-dt * 7.5);
+      const lerpFactor = 1 - Math.exp(-dt * 8.5);
       this.smoothP += (this.targetP - this.smoothP) * lerpFactor;
-      if (Math.abs(this.targetP - this.smoothP) < 0.00015) {
+      if (Math.abs(this.targetP - this.smoothP) < 0.00012) {
         this.smoothP = this.targetP;
       }
 
@@ -301,7 +230,8 @@ export class CinemaScrollStage {
       );
       this.currentFrameIndex = fIdx;
 
-      const { innerZoom, frameScale, borderRadius, borderAlpha, cardT } = this._computeFraming(this.smoothP);
+      const { innerZoom, frameScale, borderRadius, borderAlpha, cardT } =
+        this._computeFraming(this.smoothP);
       this.currentCardT = cardT;
       this.scrollVel *= Math.exp(-dt * 5.0);
 
@@ -318,28 +248,36 @@ export class CinemaScrollStage {
         this.frameEl.style.setProperty("--frame-border-alpha", borderAlpha.toFixed(3));
       }
 
-      const resized = this._resizeCanvasIfNeeded();
-      const resolved = this._findNearestLoadedFrame(fIdx);
-
-      if (
-        resolved &&
-        (resized ||
-          resolved.idx !== this.lastDrawnIndex ||
-          Math.abs(innerZoom - this.lastDrawnZoom) > 0.0004)
-      ) {
-        this._drawCoverFrame(resolved.img, innerZoom);
-        this.lastDrawnIndex = resolved.idx;
-        this.lastDrawnZoom = innerZoom;
+      if (Math.abs(innerZoom - this.lastZoom) > 0.0005) {
+        this.lastZoom = innerZoom;
+        const zoomTx = `scale(${innerZoom.toFixed(4)}) translateZ(0)`;
+        if (this.video) this.video.style.transform = zoomTx;
+        if (this.posterEl) this.posterEl.style.transform = zoomTx;
       }
 
-      this.onFrameChange({
-        progress: this.smoothP,
-        frameIndex: fIdx,
-        totalFrames: this.totalFrames,
-        timeSec: this.smoothP * this.duration,
-        cardT,
-        image: resolved ? resolved.img : null,
-      });
+      this._requestVideoSeek(this.smoothP * this.duration);
+
+      const changed =
+        this._forceEmit ||
+        Math.abs(this.smoothP - this._lastEmittedP) > 0.00008 ||
+        fIdx !== this._lastEmittedFrame ||
+        Math.abs(cardT - this._lastEmittedCardT) > 0.0005;
+
+      if (changed) {
+        this._forceEmit = false;
+        this._lastEmittedP = this.smoothP;
+        this._lastEmittedFrame = fIdx;
+        this._lastEmittedCardT = cardT;
+
+        this.onFrameChange({
+          progress: this.smoothP,
+          frameIndex: fIdx,
+          totalFrames: this.totalFrames,
+          timeSec: this.smoothP * this.duration,
+          cardT,
+          image: this.videoReady ? this.video : this.posterEl,
+        });
+      }
     };
 
     this.rafId = requestAnimationFrame(tick);
@@ -348,7 +286,15 @@ export class CinemaScrollStage {
   dispose() {
     this.disposed = true;
     if (this.rafId) cancelAnimationFrame(this.rafId);
-    if (this._onResize) window.removeEventListener("resize", this._onResize);
-    this.frames = [];
+    if (this.video) {
+      if (this._onLoadedData) this.video.removeEventListener("loadeddata", this._onLoadedData);
+      if (this._onSeeked) this.video.removeEventListener("seeked", this._onSeeked);
+      this.video.removeAttribute("src");
+      this.video.load();
+    }
+    if (this.blobUrl) {
+      URL.revokeObjectURL(this.blobUrl);
+      this.blobUrl = null;
+    }
   }
 }
