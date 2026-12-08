@@ -14,8 +14,8 @@ export class CinemaScrollStage {
     this.onReady = options.onReady || (() => {});
     this.onFrameChange = options.onFrameChange || (() => {});
 
-    this.totalFrames = 241;
-    this.duration = 10.02;
+    this.totalFrames = 603;
+    this.duration = 10.05;
     const rawBase = import.meta.env?.BASE_URL ?? "./";
     this.baseUrl = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
     this.pattern = "frames/frame_{index}.webp";
@@ -81,8 +81,8 @@ export class CinemaScrollStage {
       const res = await fetch(`${this.baseUrl}frames/meta.json`);
       if (res.ok) {
         const meta = await res.json();
-        this.totalFrames = Number(meta.count) || 241;
-        this.duration = Number(meta.duration) || 10.02;
+        this.totalFrames = Number(meta.count) || 603;
+        this.duration = Number(meta.duration) || 10.05;
         this.pattern = meta.pattern || "frames/frame_{index}.webp";
         this.pad = Number(meta.pad) || 4;
       }
@@ -93,22 +93,27 @@ export class CinemaScrollStage {
     if (this.disposed) return;
     this.frames = new Array(this.totalFrames).fill(null);
 
-    // Priority batch: frame 0 first, then opening frames + evenly spaced keyframes
-    const prioritySet = new Set([0]);
-    for (let i = 1; i < Math.min(18, this.totalFrames); i++) prioritySet.add(i);
-    for (let i = 0; i < this.totalFrames; i += 12) prioritySet.add(i);
-    prioritySet.add(this.totalFrames - 1);
+    // Stage 1: Priority skeleton (frame 0, 5 Act anchors, and 20 coarse keyframes)
+    const maxIdx = this.totalFrames - 1;
+    const prioritySet = new Set([
+      0,
+      Math.round(0.27 * maxIdx),
+      Math.round(0.51 * maxIdx),
+      Math.round(0.763 * maxIdx),
+      maxIdx,
+    ]);
+    const keyStep = Math.max(1, Math.floor(maxIdx / 20));
+    for (let i = 0; i <= maxIdx; i += keyStep) prioritySet.add(i);
 
     const priorityList = Array.from(prioritySet).sort((a, b) => a - b);
 
-    // Guarantee frame 0 loads before clearing preloader (with safe timeout)
     const firstFramePromise = this._loadSingleFrame(0);
     const timeoutPromise = new Promise((r) => setTimeout(r, 1200));
 
     await Promise.race([
       Promise.all([
         firstFramePromise,
-        Promise.all(priorityList.slice(1, 14).map((i) => this._loadSingleFrame(i))),
+        ...priorityList.filter((i) => i !== 0).map((i) => this._loadSingleFrame(i)),
       ]),
       timeoutPromise,
     ]);
@@ -118,17 +123,53 @@ export class CinemaScrollStage {
       this.onReady();
     }
 
-    // Load rest of priority skeleton + remaining frames in batches of 8
-    const remaining = [];
+    // Stage 2: Post-curtain grace delay so entrance curtain & Hero reveal stay locked at 60fps
+    await new Promise((r) => setTimeout(r, 450));
+    if (this.disposed) return;
+
+    // Stage 3: Scroll-aware idle-paced loader prioritized by proximity to currentFrameIndex
+    const queued = new Set();
     for (let i = 0; i < this.totalFrames; i++) {
-      if (!this.frames[i]) remaining.push(i);
+      if (!prioritySet.has(i) && !this.frames[i]) queued.add(i);
     }
 
-    const batchSize = 8;
-    for (let i = 0; i < remaining.length; i += batchSize) {
-      if (this.disposed) return;
-      const slice = remaining.slice(i, i + batchSize);
-      await Promise.all(slice.map((idx) => this._loadSingleFrame(idx)));
+    const yieldBetweenBatches = () =>
+      new Promise((resolve) => {
+        if (typeof window.requestIdleCallback === "function") {
+          window.requestIdleCallback(() => resolve(), { timeout: 80 });
+        } else {
+          setTimeout(resolve, 35);
+        }
+      });
+
+    while (queued.size > 0 && !this.disposed) {
+      const center = this.currentFrameIndex;
+      const isActivelyScrolling = Math.abs(this.targetP - this.smoothP) > 0.008;
+      const batchSize = isActivelyScrolling ? 2 : 4;
+      const batch = [];
+
+      for (let b = 0; b < batchSize && queued.size > 0; b++) {
+        let bestIdx = -1;
+        let bestDist = Infinity;
+        for (const idx of queued) {
+          const d = Math.abs(idx - center);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+        }
+        if (bestIdx >= 0) {
+          queued.delete(bestIdx);
+          batch.push(bestIdx);
+        }
+      }
+
+      if (batch.length > 0) {
+        await Promise.all(batch.map((idx) => this._loadSingleFrame(idx)));
+      }
+      if (queued.size > 0 && !this.disposed) {
+        await yieldBetweenBatches();
+      }
     }
   }
 
@@ -150,7 +191,7 @@ export class CinemaScrollStage {
   _resizeCanvasIfNeeded() {
     const parent = this.frameEl || this.canvas.parentElement;
     if (!parent) return false;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const rect = parent.getBoundingClientRect();
     const w = Math.max(1, Math.round(rect.width * dpr));
     const h = Math.max(1, Math.round(rect.height * dpr));
@@ -240,6 +281,10 @@ export class CinemaScrollStage {
     const tick = (now) => {
       if (this.disposed) return;
       this.rafId = requestAnimationFrame(tick);
+      if (document.hidden) {
+        lastTime = now;
+        return;
+      }
 
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;

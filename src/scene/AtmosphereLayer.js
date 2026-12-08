@@ -13,6 +13,28 @@ function createGrayMistGrainSprite() {
   return c;
 }
 
+function createEmberSprite([r, g, b]) {
+  const size = 48;
+  const half = size * 0.5;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d");
+
+  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0.0, `rgba(${r}, ${g}, ${b}, 0.88)`);
+  grad.addColorStop(0.42, `rgba(${r}, ${g}, ${b}, 0.36)`);
+  grad.addColorStop(1.0, `rgba(${r}, ${g}, ${b}, 0)`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.fillStyle = "rgba(255, 244, 251, 0.96)";
+  ctx.beginPath();
+  ctx.ellipse(half, half, 4.8, 3.0, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  return c;
+}
+
 export class AtmosphereLayer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -35,9 +57,9 @@ export class AtmosphereLayer {
 
   _initMistParticles() {
     const items = [];
-    // 150 fine misty aerosol grains + 90 airy translucent micro-puffs
-    for (let i = 0; i < 240; i++) {
-      const isGrain = i < 150;
+    // 85 fine misty aerosol grains + 45 airy translucent micro-puffs
+    for (let i = 0; i < 130; i++) {
+      const isGrain = i < 85;
       // Weight mist mainly along lower 50% waterline and side atmosphere
       const yBias = 0.48 + Math.pow(Math.random(), 0.72) * 0.54;
       const xPos = Math.random();
@@ -70,10 +92,18 @@ export class AtmosphereLayer {
       [249, 115, 22],  // #f97316
     ];
 
-    const pickColor = (idx) =>
-      idx % 10 < 7
-        ? magentaViolet[idx % magentaViolet.length]
-        : warmCrimson[idx % warmCrimson.length];
+    const pickSprite = (() => {
+      const cache = new Map();
+      return (idx) => {
+        const rgb =
+          idx % 10 < 7
+            ? magentaViolet[idx % magentaViolet.length]
+            : warmCrimson[idx % warmCrimson.length];
+        const key = rgb.join(",");
+        if (!cache.has(key)) cache.set(key, createEmberSprite(rgb));
+        return cache.get(key);
+      };
+    })();
 
     const addBand = (count, band) => {
       for (let i = 0; i < count; i++) {
@@ -106,7 +136,7 @@ export class AtmosphereLayer {
           z,
           coreRadius,
           bloomMult,
-          color: pickColor(embers.length),
+          sprite: pickSprite(embers.length),
           alpha,
           vy: -(0.012 + z * 0.026),
           vx: (Math.random() - 0.5) * 0.014,
@@ -128,7 +158,7 @@ export class AtmosphereLayer {
     const parent = this.canvas.parentElement;
     if (!parent) return;
     const rect = parent.getBoundingClientRect();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = 1;
     this.width = Math.max(1, Math.round(rect.width));
     this.height = Math.max(1, Math.round(rect.height));
     this.canvas.width = Math.round(this.width * this.dpr);
@@ -155,6 +185,10 @@ export class AtmosphereLayer {
     const tick = (now) => {
       if (this.disposed) return;
       this.rafId = requestAnimationFrame(tick);
+      if (document.hidden) {
+        last = now;
+        return;
+      }
 
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
@@ -218,36 +252,13 @@ export class AtmosphereLayer {
         const sx = p.x * w;
         const sy = p.y * h;
         const flicker = 0.78 + 0.22 * Math.sin(t * p.flickerSpeed + p.phase);
-        const a = p.alpha * flicker;
-        const [r, g, b] = p.color;
-
         const bloomR = p.coreRadius * p.bloomMult;
-        const grad = ctx.createRadialGradient(sx, sy, 0, sx, sy, bloomR);
-        grad.addColorStop(0.0, `rgba(${r}, ${g}, ${b}, ${(a * 0.88).toFixed(3)})`);
-        grad.addColorStop(0.42, `rgba(${r}, ${g}, ${b}, ${(a * 0.36).toFixed(3)})`);
-        grad.addColorStop(1.0, `rgba(${r}, ${g}, ${b}, 0)`);
 
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(sx, sy, bloomR, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Hot incandescent core matching the bright white/pale-pink center of the video's sparks
-        const angle = Math.atan2(instVy, instVx);
-        ctx.save();
-        ctx.translate(sx, sy);
-        ctx.rotate(angle);
-        ctx.fillStyle = `rgba(255, 244, 251, ${Math.min(1, a * 1.05).toFixed(3)})`;
-        ctx.beginPath();
-        if (p.band === "far") {
-          ctx.arc(0, 0, p.coreRadius * 0.75, 0, Math.PI * 2);
-        } else {
-          ctx.ellipse(0, 0, p.coreRadius * 1.12, p.coreRadius * 0.62, 0, 0, Math.PI * 2);
-        }
-        ctx.fill();
-        ctx.restore();
+        ctx.globalAlpha = Math.min(1, p.alpha * flicker);
+        ctx.drawImage(p.sprite, sx - bloomR, sy - bloomR, bloomR * 2, bloomR * 2);
       }
 
+      ctx.globalAlpha = 1;
       ctx.restore();
     };
 

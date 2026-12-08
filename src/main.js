@@ -50,6 +50,8 @@ class PortfolioApp {
     this._isProgrammaticJump = false;
     this._isPointerScrolling = false;
     this._touchStartY = 0;
+    this._hiddenAt = 0;
+    this._wakeupGuardUntil = 0;
     this._reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 
     this.preloader = document.querySelector("[data-preloader]");
@@ -78,7 +80,7 @@ class PortfolioApp {
     this._renderDynamicSections();
     this._applyLanguage("zh");
     this._bindInteractions();
-    this._syncUIWithProgress(0, { frameIndex: 0, totalFrames: 241 });
+    this._syncUIWithProgress(0, { frameIndex: 0, totalFrames: 603 });
   }
 
   _initFilmGrain() {
@@ -133,7 +135,7 @@ class PortfolioApp {
       },
       onReady: () => {
         if (this.preloaderTc) {
-          this.preloaderTc.textContent = "FR 001 / 241 · READY";
+          this.preloaderTc.textContent = `FR 001 / ${this.stage.totalFrames} · READY`;
         }
         if (this.preloader) {
           this.preloader.classList.add("is-hidden");
@@ -151,6 +153,13 @@ class PortfolioApp {
       smoothWheel: true,
       wheelMultiplier: 0.78,
       prevent: (node) => Boolean(node?.closest?.(".pip-modal.is-open")),
+      virtualScroll: (data) => {
+        if (data?.event?.type === "wheel") {
+          const maxStep = performance.now() < this._wakeupGuardUntil ? 75 : 135;
+          data.deltaY = Math.max(-maxStep, Math.min(maxStep, data.deltaY));
+        }
+        return true;
+      },
     });
 
     const onScrollUpdate = () => {
@@ -168,11 +177,47 @@ class PortfolioApp {
     this.lenis.on("scroll", onScrollUpdate);
     window.addEventListener("scroll", onScrollUpdate, { passive: true });
 
+    let lastRafTime = performance.now();
+    let lenisClock = 0;
     const raf = (time) => {
-      this.lenis.raf(time);
+      const rawDt = Math.max(0, time - lastRafTime);
+      lastRafTime = time;
+      if (!document.hidden) {
+        lenisClock += Math.min(rawDt, 40);
+        this.lenis.raf(lenisClock);
+      }
       this._lenisRaf = requestAnimationFrame(raf);
     };
     this._lenisRaf = requestAnimationFrame(raf);
+
+    const handleWakeup = (forceReset = false) => {
+      const now = performance.now();
+      const idleMs = this._hiddenAt ? now - this._hiddenAt : 0;
+      if (!forceReset && idleMs < 800) return;
+      this._hiddenAt = 0;
+      this._cancelMagneticSnap();
+      this._lastWheelDir = 0;
+      this._isProgrammaticJump = false;
+      this.lenis.reset();
+      this._wakeupGuardUntil = now + 300;
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        this._hiddenAt = performance.now();
+        this._cancelMagneticSnap();
+      } else {
+        handleWakeup(true);
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (!this._hiddenAt) this._hiddenAt = performance.now();
+    });
+
+    window.addEventListener("focus", () => {
+      handleWakeup(false);
+    });
 
     window.addEventListener(
       "wheel",

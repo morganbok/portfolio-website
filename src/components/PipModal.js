@@ -54,7 +54,7 @@ export class PipModal {
             <canvas class="pip-mini-feed" width="96" height="54"></canvas>
             <div class="pip-feed-meta">
               <span class="pip-eyebrow" id="pip-eyebrow">DIRECTOR PIP MONITOR</span>
-              <span class="pip-timecode" data-pip-timecode>TC 00:00.0 · FR 001/241</span>
+              <span class="pip-timecode" data-pip-timecode>TC 00:00.0 · FR 001/603</span>
             </div>
           </div>
 
