@@ -17,6 +17,10 @@ function clamp01(v) {
   return Math.max(0, Math.min(1, v));
 }
 
+function easeOutSoft(t) {
+  return 1 - Math.pow(1 - clamp01(t), 3.8);
+}
+
 function bandOpacity(p, fadeInStart, fullStart, fullEnd, fadeOutEnd) {
   if (p <= fadeInStart || p >= fadeOutEnd) return 0;
   if (p >= fullStart && p <= fullEnd) return 1;
@@ -37,6 +41,13 @@ class PortfolioApp {
     this.lang = "zh";
     this.toastTimer = null;
     this.lastScrollP = 0;
+    this._snapTimer = null;
+    this._lastWheelDir = 0;
+    this._isAutoSnapping = false;
+    this._isProgrammaticJump = false;
+    this._isPointerScrolling = false;
+    this._touchStartY = 0;
+    this._reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 
     this.preloader = document.querySelector("[data-preloader]");
     this.loadBar = document.querySelector(".top-load-bar");
@@ -159,6 +170,139 @@ class PortfolioApp {
       this._lenisRaf = requestAnimationFrame(raf);
     };
     this._lenisRaf = requestAnimationFrame(raf);
+
+    window.addEventListener(
+      "wheel",
+      (e) => {
+        if (this.pipModal?.isOpen || e.target?.closest?.(".pip-modal.is-open")) return;
+        this._cancelMagneticSnap();
+        this._isProgrammaticJump = false;
+        if (Math.abs(e.deltaY) > 0.5) {
+          this._lastWheelDir = e.deltaY > 0 ? 1 : -1;
+        }
+        this._scheduleMagneticSnap(260);
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      "touchstart",
+      (e) => {
+        if (this.pipModal?.isOpen) return;
+        this._isPointerScrolling = true;
+        this._cancelMagneticSnap();
+        this._touchStartY = e.touches?.[0]?.clientY ?? 0;
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      "touchmove",
+      (e) => {
+        if (this.pipModal?.isOpen || !this._isPointerScrolling) return;
+        const dy = (this._touchStartY ?? 0) - (e.touches?.[0]?.clientY ?? 0);
+        if (Math.abs(dy) > 4) {
+          this._lastWheelDir = dy > 0 ? 1 : -1;
+        }
+      },
+      { passive: true }
+    );
+
+    const onTouchEnd = () => {
+      if (!this._isPointerScrolling) return;
+      this._isPointerScrolling = false;
+      this._scheduleMagneticSnap(260);
+    };
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
+
+    window.addEventListener("keydown", (e) => {
+      if (this.pipModal?.isOpen) return;
+      const key = e.key;
+      if (key === "ArrowDown" || key === "PageDown" || (key === " " && !e.shiftKey)) {
+        this._cancelMagneticSnap();
+        this._lastWheelDir = 1;
+        this._scheduleMagneticSnap(190);
+      } else if (key === "ArrowUp" || key === "PageUp" || (key === " " && e.shiftKey)) {
+        this._cancelMagneticSnap();
+        this._lastWheelDir = -1;
+        this._scheduleMagneticSnap(190);
+      }
+    });
+  }
+
+  _cancelMagneticSnap() {
+    clearTimeout(this._snapTimer);
+    this._snapTimer = null;
+    this._isAutoSnapping = false;
+  }
+
+  _pickSnapTargetProgress(p, dir) {
+    const centers = ACT_WINDOWS.map((w) => w.center);
+    let lowIdx = 0;
+    let highIdx = centers.length - 1;
+    for (let i = 0; i < centers.length - 1; i += 1) {
+      if (p >= centers[i] && p <= centers[i + 1]) {
+        lowIdx = i;
+        highIdx = i + 1;
+        break;
+      }
+    }
+    if (p <= centers[0]) return centers[0];
+    if (p >= centers[centers.length - 1]) return centers[centers.length - 1];
+    if (lowIdx === highIdx) return centers[lowIdx];
+
+    const span = Math.max(0.0001, centers[highIdx] - centers[lowIdx]);
+    const localT = (p - centers[lowIdx]) / span;
+    if (dir > 0) {
+      return localT >= 0.26 ? centers[highIdx] : centers[lowIdx];
+    }
+    if (dir < 0) {
+      return localT <= 0.74 ? centers[lowIdx] : centers[highIdx];
+    }
+    return localT >= 0.5 ? centers[highIdx] : centers[lowIdx];
+  }
+
+  _scheduleMagneticSnap(delayMs = 260) {
+    if (
+      this._reducedMotion ||
+      this.pipModal?.isOpen ||
+      this._isProgrammaticJump ||
+      this._isPointerScrolling ||
+      this._isAutoSnapping
+    ) {
+      return;
+    }
+
+    clearTimeout(this._snapTimer);
+    this._snapTimer = setTimeout(() => {
+      this._snapTimer = null;
+      if (this.pipModal?.isOpen || this._isProgrammaticJump || this._isPointerScrolling) {
+        return;
+      }
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const projectedScroll =
+        typeof this.lenis?.targetScroll === "number" ? this.lenis.targetScroll : window.scrollY;
+      const intentP = clamp01(projectedScroll / maxScroll);
+      const currentP = clamp01(window.scrollY / maxScroll);
+      const targetP = this._pickSnapTargetProgress(intentP, this._lastWheelDir);
+      const distP = Math.abs(targetP - currentP);
+      if (distP < 0.004 && Math.abs(targetP - intentP) < 0.004) {
+        this._lastWheelDir = 0;
+        return;
+      }
+      const duration = Math.max(0.55, Math.min(0.95, 0.45 + distP * 2.0));
+      this._isAutoSnapping = true;
+      this.lenis.scrollTo(targetP * maxScroll, {
+        duration,
+        easing: easeOutSoft,
+        lock: false,
+        onComplete: () => {
+          this._isAutoSnapping = false;
+          this._lastWheelDir = 0;
+        },
+      });
+    }, delayMs);
   }
 
   _initPipModal() {
@@ -171,6 +315,8 @@ class PortfolioApp {
         this.stage.setModalBackdrop(isOpen);
         this.audio?.playPipToggle(isOpen);
         if (isOpen) {
+          this._cancelMagneticSnap();
+          this._lastWheelDir = 0;
           this.lenis.stop();
         } else {
           this.lenis.start();
@@ -367,9 +513,19 @@ class PortfolioApp {
   }
 
   _scrollToProgress(p) {
+    this._cancelMagneticSnap();
+    this._isProgrammaticJump = true;
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const targetY = clamp01(p) * maxScroll;
-    this.lenis.scrollTo(targetY, { duration: 1.25 });
+    this.lenis.scrollTo(targetY, {
+      duration: 1.15,
+      easing: easeOutSoft,
+      lock: false,
+      onComplete: () => {
+        this._isProgrammaticJump = false;
+        this._lastWheelDir = 0;
+      },
+    });
   }
 
   async _copyContact(kind) {
