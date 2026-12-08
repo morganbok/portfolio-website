@@ -32,8 +32,8 @@ const ACT_WINDOWS = [
   { id: 0, inA: -0.05, inB: 0.0, outA: 0.11, outB: 0.18, center: 0.0 },
   { id: 1, inA: 0.17, inB: 0.24, outA: 0.33, outB: 0.39, center: 0.27 },
   { id: 2, inA: 0.39, inB: 0.45, outA: 0.56, outB: 0.62, center: 0.51 },
-  { id: 3, inA: 0.63, inB: 0.68, outA: 0.77, outB: 0.83, center: 0.725 },
-  { id: 4, inA: 0.83, inB: 0.89, outA: 1.0, outB: 1.05, center: 1.0 },
+  { id: 3, inA: 0.66, inB: 0.72, outA: 0.81, outB: 0.86, center: 0.763 },
+  { id: 4, inA: 0.86, inB: 0.91, outA: 1.0, outB: 1.05, center: 1.0 },
 ];
 
 class PortfolioApp {
@@ -462,7 +462,7 @@ class PortfolioApp {
       this.scrimEl.classList.remove("scrim-left", "scrim-right", "scrim-cinema");
       if (p >= 0.39 && p < 0.625) {
         this.scrimEl.classList.add("scrim-cinema");
-      } else if (p >= 0.625 && p < 0.83) {
+      } else if (p >= 0.625 && p < 0.86) {
         this.scrimEl.classList.add("scrim-right");
       } else {
         this.scrimEl.classList.add("scrim-left");

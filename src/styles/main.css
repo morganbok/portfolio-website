@@ -611,10 +611,11 @@ a {
 
 .act-right {
   justify-content: flex-end;
+  padding-right: clamp(44px, 4.2vw, 62px);
 }
 
 .act-right .act-inner {
-  max-width: 430px;
+  max-width: 420px;
 }
 
 .act-inner {
