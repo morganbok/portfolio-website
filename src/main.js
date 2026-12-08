@@ -32,11 +32,15 @@ function bandOpacity(p, fadeInStart, fullStart, fullEnd, fadeOutEnd) {
 }
 
 const ACT_WINDOWS = [
-  { id: 0, inA: -0.05, inB: 0.0, outA: 0.11, outB: 0.18, center: 0.0 },
-  { id: 1, inA: 0.17, inB: 0.24, outA: 0.33, outB: 0.39, center: 0.27 },
-  { id: 2, inA: 0.39, inB: 0.45, outA: 0.56, outB: 0.62, center: 0.51 },
-  { id: 3, inA: 0.66, inB: 0.72, outA: 0.81, outB: 0.86, center: 0.763 },
-  { id: 4, inA: 0.86, inB: 0.91, outA: 1.0, outB: 1.05, center: 1.0 },
+  { id: 0, inA: -0.05, inB: 0.0, outA: 0.11, outB: 0.17, center: 0.0 },
+  { id: 1, inA: 0.18, inB: 0.24, outA: 0.34, outB: 0.41, center: 0.27 },
+  { id: 2, inA: 0.68, inB: 0.73, outA: 0.82, outB: 0.87, center: 0.763 },
+  { id: 3, inA: 0.87, inB: 0.92, outA: 1.0, outB: 1.05, center: 1.0 },
+];
+
+const INTERLUDE_WINDOWS = [
+  { inA: 0.42, inB: 0.47, outA: 0.52, outB: 0.56, center: 0.495 },
+  { inA: 0.55, inB: 0.60, outA: 0.64, outB: 0.68, center: 0.62 },
 ];
 
 class PortfolioApp {
@@ -61,6 +65,7 @@ class PortfolioApp {
     this.railFillEl = document.querySelector("[data-rail-fill]");
     this.counterEl = document.querySelector("[data-frame-counter]");
     this.actPanels = Array.from(document.querySelectorAll(".act-panel"));
+    this.interludePanels = Array.from(document.querySelectorAll("[data-interlude]"));
     this.navLinks = Array.from(document.querySelectorAll("[data-nav-act]"));
     this.navSlider = document.querySelector("[data-nav-slider]");
     this.lastDominantAct = 0;
@@ -296,14 +301,14 @@ class PortfolioApp {
     if (lowIdx === highIdx) return centers[lowIdx];
 
     const span = Math.max(0.0001, centers[highIdx] - centers[lowIdx]);
-    const localT = (p - centers[lowIdx]) / span;
+    const commitP = Math.min(span * 0.26, 0.068);
     if (dir > 0) {
-      return localT >= 0.26 ? centers[highIdx] : centers[lowIdx];
+      return p - centers[lowIdx] >= commitP ? centers[highIdx] : centers[lowIdx];
     }
     if (dir < 0) {
-      return localT <= 0.74 ? centers[lowIdx] : centers[highIdx];
+      return centers[highIdx] - p >= commitP ? centers[lowIdx] : centers[highIdx];
     }
-    return localT >= 0.5 ? centers[highIdx] : centers[lowIdx];
+    return p - centers[lowIdx] >= span * 0.5 ? centers[highIdx] : centers[lowIdx];
   }
 
   _scheduleMagneticSnap(delayMs = 340) {
@@ -334,7 +339,7 @@ class PortfolioApp {
         this._lastWheelDir = 0;
         return;
       }
-      const duration = Math.max(0.95, Math.min(1.65, 0.82 + distP * 3.1));
+      const duration = Math.max(0.95, Math.min(2.15, 0.85 + distP * 2.8));
       this._isAutoSnapping = true;
       this.lenis.scrollTo(targetP * maxScroll, {
         duration,
@@ -502,12 +507,28 @@ class PortfolioApp {
       panel.setAttribute("aria-hidden", op <= 0.1 ? "true" : "false");
     });
 
+    this.interludePanels.forEach((panel) => {
+      const idx = Number(panel.dataset.interlude);
+      const win = INTERLUDE_WINDOWS[idx];
+      if (!win) return;
+
+      const op = bandOpacity(p, win.inA, win.inB, win.outA, win.outB);
+      const prevOp = panel._lastOp ?? -1;
+      if (op <= 0.001 && prevOp <= 0.001) return;
+      panel._lastOp = op;
+
+      const offsetPx = (p - win.center) * -28;
+      const focusScale = 0.98 + 0.02 * op;
+      panel.style.opacity = op.toFixed(3);
+      panel.style.transform = `translate3d(0, ${offsetPx.toFixed(1)}px, 0) scale(${focusScale.toFixed(4)})`;
+    });
+
     // Sync directional mist scrim for readable contrast over video negative space
     if (this.scrimEl) {
-      this.scrimEl.classList.remove("scrim-left", "scrim-right", "scrim-cinema");
-      if (p >= 0.39 && p < 0.625) {
-        this.scrimEl.classList.add("scrim-cinema");
-      } else if (p >= 0.625 && p < 0.86) {
+      this.scrimEl.classList.remove("scrim-left", "scrim-right", "scrim-interlude");
+      if (p >= 0.41 && p < 0.675) {
+        this.scrimEl.classList.add("scrim-interlude");
+      } else if (p >= 0.675 && p < 0.865) {
         this.scrimEl.classList.add("scrim-right");
       } else {
         this.scrimEl.classList.add("scrim-left");
@@ -561,9 +582,13 @@ class PortfolioApp {
     this._cancelMagneticSnap();
     this._isProgrammaticJump = true;
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const targetY = clamp01(p) * maxScroll;
+    const currentP = clamp01(window.scrollY / Math.max(1, maxScroll));
+    const targetP = clamp01(p);
+    const distP = Math.abs(targetP - currentP);
+    const targetY = targetP * maxScroll;
+    const duration = Math.max(1.25, Math.min(2.15, 1.05 + distP * 2.2));
     this.lenis.scrollTo(targetY, {
-      duration: 1.55,
+      duration,
       easing: easeOutSoft,
       lock: false,
       onComplete: () => {

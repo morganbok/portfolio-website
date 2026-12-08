@@ -166,14 +166,14 @@ export class CinemaScrollStage {
     const closeZoom = 0.03 * smoothstep(0.84, 1.0, p);
     const innerZoom = openZoom + closeZoom;
 
-    // Apple Cinema Frame card effect across Act 2 (0.38..0.63)
-    const enterCard = smoothstep(0.38, 0.44, p);
-    const leaveCard = smoothstep(0.57, 0.63, p);
+    // Subtle cinema frame breath during the back-orbit interlude (0.41..0.67)
+    const enterCard = smoothstep(0.41, 0.47, p);
+    const leaveCard = smoothstep(0.61, 0.67, p);
     const cardT = Math.max(0, enterCard - leaveCard);
 
-    const frameScale = 1.0 - 0.11 * cardT;
-    const borderRadius = 24 * cardT;
-    const borderAlpha = 0.18 * cardT;
+    const frameScale = 1.0 - 0.07 * cardT;
+    const borderRadius = 20 * cardT;
+    const borderAlpha = 0.16 * cardT;
 
     return { innerZoom, frameScale, borderRadius, borderAlpha, cardT };
   }
