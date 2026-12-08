@@ -244,7 +244,7 @@ export class CinemaScrollStage {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      const lerpFactor = 1 - Math.exp(-dt * 11.0);
+      const lerpFactor = 1 - Math.exp(-dt * 7.5);
       this.smoothP += (this.targetP - this.smoothP) * lerpFactor;
       if (Math.abs(this.targetP - this.smoothP) < 0.00015) {
         this.smoothP = this.targetP;

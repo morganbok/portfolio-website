@@ -18,7 +18,10 @@ function clamp01(v) {
 }
 
 function easeOutSoft(t) {
-  return 1 - Math.pow(1 - clamp01(t), 3.8);
+  const x = clamp01(t);
+  const sineInOut = -(Math.cos(Math.PI * x) - 1) * 0.5;
+  const softTail = 1 - Math.pow(1 - x, 2.4);
+  return 0.65 * sineInOut + 0.35 * softTail;
 }
 
 function bandOpacity(p, fadeInStart, fullStart, fullEnd, fadeOutEnd) {
@@ -144,9 +147,9 @@ class PortfolioApp {
 
   _initLenis() {
     this.lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.065,
       smoothWheel: true,
-      wheelMultiplier: 0.95,
+      wheelMultiplier: 0.78,
       prevent: (node) => Boolean(node?.closest?.(".pip-modal.is-open")),
     });
 
@@ -180,7 +183,7 @@ class PortfolioApp {
         if (Math.abs(e.deltaY) > 0.5) {
           this._lastWheelDir = e.deltaY > 0 ? 1 : -1;
         }
-        this._scheduleMagneticSnap(260);
+        this._scheduleMagneticSnap(340);
       },
       { passive: true }
     );
@@ -211,7 +214,7 @@ class PortfolioApp {
     const onTouchEnd = () => {
       if (!this._isPointerScrolling) return;
       this._isPointerScrolling = false;
-      this._scheduleMagneticSnap(260);
+      this._scheduleMagneticSnap(340);
     };
     window.addEventListener("touchend", onTouchEnd, { passive: true });
     window.addEventListener("touchcancel", onTouchEnd, { passive: true });
@@ -222,11 +225,11 @@ class PortfolioApp {
       if (key === "ArrowDown" || key === "PageDown" || (key === " " && !e.shiftKey)) {
         this._cancelMagneticSnap();
         this._lastWheelDir = 1;
-        this._scheduleMagneticSnap(190);
+        this._scheduleMagneticSnap(320);
       } else if (key === "ArrowUp" || key === "PageUp" || (key === " " && e.shiftKey)) {
         this._cancelMagneticSnap();
         this._lastWheelDir = -1;
-        this._scheduleMagneticSnap(190);
+        this._scheduleMagneticSnap(320);
       }
     });
   }
@@ -263,7 +266,7 @@ class PortfolioApp {
     return localT >= 0.5 ? centers[highIdx] : centers[lowIdx];
   }
 
-  _scheduleMagneticSnap(delayMs = 260) {
+  _scheduleMagneticSnap(delayMs = 340) {
     if (
       this._reducedMotion ||
       this.pipModal?.isOpen ||
@@ -291,7 +294,7 @@ class PortfolioApp {
         this._lastWheelDir = 0;
         return;
       }
-      const duration = Math.max(0.55, Math.min(0.95, 0.45 + distP * 2.0));
+      const duration = Math.max(0.95, Math.min(1.65, 0.82 + distP * 3.1));
       this._isAutoSnapping = true;
       this.lenis.scrollTo(targetP * maxScroll, {
         duration,
@@ -518,7 +521,7 @@ class PortfolioApp {
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const targetY = clamp01(p) * maxScroll;
     this.lenis.scrollTo(targetY, {
-      duration: 1.15,
+      duration: 1.55,
       easing: easeOutSoft,
       lock: false,
       onComplete: () => {
