@@ -1033,6 +1033,7 @@ a {
   z-index: 2;
   width: min(960px, 94vw);
   max-height: min(88vh, 780px);
+  min-height: 0;
   display: flex;
   flex-direction: column;
   border-radius: 22px;
@@ -1204,8 +1205,12 @@ a {
 }
 
 .pip-body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 20px 22px 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
@@ -1684,7 +1689,8 @@ a {
 .case-still-card {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
+  height: 100%;
   padding: 10px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.03);
@@ -1692,11 +1698,15 @@ a {
 }
 
 .case-still-frame {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: var(--still-ratio, 1 / 1);
   width: 100%;
   border-radius: 10px;
   overflow: hidden;
   background: #08090e;
+}
+
+.case-bento-row-pair .case-still-frame {
+  flex: 1 1 auto;
 }
 
 .case-still-frame img {
@@ -1704,95 +1714,38 @@ a {
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.case-still-card figcaption,
-.case-catalog-stage figcaption {
+.case-still-card:hover .case-still-frame img {
+  transform: scale(1.03);
+}
+
+.case-still-card figcaption {
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.48;
   color: var(--text-muted);
 }
 
-/* Case 02 DIVTOP B2B Interactive Catalog Showcase */
-.case-catalog-wrap {
+/* Case 02 DIVTOP Editorial Magazine Bento Gallery */
+.case-bento-gallery {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
-.case-catalog-stage {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-}
-
-.case-catalog-main {
-  height: 310px;
-  width: 100%;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #07090e;
+.case-bento-row-3 {
   display: grid;
-  place-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
 }
 
-.case-catalog-main img {
-  max-height: 310px;
-  max-width: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  display: block;
-}
-
-.case-catalog-thumbs {
+.case-bento-row-pair {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.case-catalog-thumb {
-  position: relative;
-  height: 68px;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #090b10;
-  opacity: 0.65;
-  transition: opacity 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.case-catalog-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.case-catalog-thumb span {
-  position: absolute;
-  left: 6px;
-  bottom: 5px;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(7, 8, 12, 0.78);
-  color: var(--text);
-}
-
-.case-catalog-thumb:hover {
-  opacity: 0.92;
-}
-
-.case-catalog-thumb.is-active {
-  opacity: 1;
-  border-color: rgba(167, 139, 250, 0.68);
-  transform: translateY(-1px);
+  grid-template-columns: 80fr 125fr;
+  gap: 12px;
+  align-items: stretch;
 }
 
 /* Case 03 Reserved 16:9 Viewfinder Slot */
@@ -2034,8 +1987,12 @@ a {
     grid-template-columns: 1fr;
   }
 
-  .case-catalog-thumbs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .case-bento-row-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .case-bento-row-pair {
+    grid-template-columns: 1fr;
   }
 
   .frame-rail {

@@ -136,6 +136,7 @@ class PortfolioApp {
       lerp: 0.085,
       smoothWheel: true,
       wheelMultiplier: 0.95,
+      prevent: (node) => Boolean(node?.closest?.(".pip-modal.is-open")),
     });
 
     const onScrollUpdate = () => {

@@ -32,7 +32,6 @@ export class PipModal {
     this.prevTabIdx = 0;
     this.tabOrder = ["project", "models", "resume"];
     this.activeProjectId = PROJECT_DOSSIERS[0].id;
-    this.activeCatalogIdx = 0;
     this.activeVideoIdx = 0;
     this.dragOffset = { x: 0, y: 0 };
     this.slotSlats = null;
@@ -49,7 +48,7 @@ export class PipModal {
   _renderShell() {
     this.rootEl.innerHTML = `
       <div class="pip-backdrop" data-pip-backdrop></div>
-      <div class="pip-card" role="dialog" aria-modal="true" aria-labelledby="pip-title">
+      <div class="pip-card" role="dialog" aria-modal="true" aria-labelledby="pip-title" data-lenis-prevent>
         <div class="pip-header" data-pip-drag-handle title="拖拽移动 / 双击归位">
           <div class="pip-feed-wrap">
             <canvas class="pip-mini-feed" width="96" height="54"></canvas>
@@ -74,7 +73,7 @@ export class PipModal {
           </div>
         </div>
 
-        <div class="pip-body" data-pip-body></div>
+        <div class="pip-body" data-pip-body data-lenis-prevent></div>
       </div>
     `;
 
@@ -90,6 +89,31 @@ export class PipModal {
 
   _bindEvents() {
     this.backdropEl.addEventListener("click", () => this.close());
+    this.backdropEl.addEventListener(
+      "wheel",
+      (e) => {
+        if (this.isOpen) e.preventDefault();
+      },
+      { passive: false }
+    );
+    this.cardEl.addEventListener(
+      "wheel",
+      (e) => {
+        if (!this.isOpen) return;
+        const inBody = e.target.closest("[data-pip-body]");
+        if (!inBody) {
+          e.preventDefault();
+          return;
+        }
+        const el = this.bodyEl;
+        const atTop = el.scrollTop <= 0 && e.deltaY < 0;
+        const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && e.deltaY > 0;
+        if (atTop || atBottom || el.scrollHeight <= el.clientHeight) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
     this.rootEl.querySelector("[data-pip-close]").addEventListener("click", () => this.close());
 
     this.rootEl.querySelector("[data-pip-toggle-size]").addEventListener("click", () => {
@@ -226,7 +250,6 @@ export class PipModal {
     this.prevTabIdx = this.tabOrder.indexOf(tab);
     if (projectId && projectId !== this.activeProjectId) {
       this.activeProjectId = projectId;
-      this.activeCatalogIdx = 0;
       this.activeVideoIdx = 0;
     }
     this.isCompact = false;
@@ -306,34 +329,30 @@ export class PipModal {
       `;
     }
 
-    // Case 02 (DIVTOP 5 curated B2B posters): Interactive B2B Catalog Showcase (Stills First!)
-    const safeIdx = Math.max(0, Math.min(p.stills.length - 1, this.activeCatalogIdx));
-    const current = p.stills[safeIdx];
-    return `
-      <div class="case-catalog-wrap">
-        <figure class="case-catalog-stage">
-          <div class="case-catalog-main">
-            <img src="${resolveAsset(current.src)}" alt="${isZh ? current.captionZh : current.captionEn}" data-catalog-main-img />
-          </div>
-          <figcaption data-catalog-main-caption>${isZh ? current.captionZh : current.captionEn}</figcaption>
-        </figure>
-        <div class="case-catalog-thumbs">
-          ${p.stills
-            .map(
-              (item, idx) => `
-              <button
-                type="button"
-                class="case-catalog-thumb ${idx === safeIdx ? "is-active" : ""}"
-                data-select-catalog="${idx}"
-                aria-label="Poster ${idx + 1}"
-              >
-                <img src="${resolveAsset(item.src)}" alt="" loading="lazy" />
-                <span>0${idx + 1}</span>
-              </button>
-            `
-            )
-            .join("")}
+    // Case 02 (DIVTOP 5 curated B2B posters): All-visible 2-row Editorial Bento Grid
+    const topRow = p.stills.slice(0, 3);
+    const pairRow = p.stills.slice(3, 5);
+    const renderBentoCard = (item) => `
+      <figure class="case-still-card">
+        <div class="case-still-frame" style="--still-ratio: ${item.ratio || "4 / 5"}">
+          <img src="${resolveAsset(item.src)}" alt="${isZh ? item.captionZh : item.captionEn}" loading="lazy" />
         </div>
+        <figcaption>${isZh ? item.captionZh : item.captionEn}</figcaption>
+      </figure>
+    `;
+
+    return `
+      <div class="case-bento-gallery">
+        <div class="case-bento-row-3">
+          ${topRow.map(renderBentoCard).join("")}
+        </div>
+        ${
+          pairRow.length
+            ? `<div class="case-bento-row-pair">
+                ${pairRow.map(renderBentoCard).join("")}
+              </div>`
+            : ""
+        }
       </div>
     `;
   }
@@ -507,25 +526,8 @@ export class PipModal {
           const nextId = btn.dataset.pipSelectProject;
           if (nextId === this.activeProjectId) return;
           this.activeProjectId = nextId;
-          this.activeCatalogIdx = 0;
           this.activeVideoIdx = 0;
           this.renderBody();
-        });
-      });
-
-      // Wire Case 02 catalog thumbnail switcher smoothly without re-rendering whole body
-      this.bodyEl.querySelectorAll("[data-select-catalog]").forEach((thumbBtn) => {
-        thumbBtn.addEventListener("click", () => {
-          const idx = Number(thumbBtn.dataset.selectCatalog) || 0;
-          this.activeCatalogIdx = idx;
-          const item = p.stills[idx];
-          const mainImg = this.bodyEl.querySelector("[data-catalog-main-img]");
-          const mainCap = this.bodyEl.querySelector("[data-catalog-main-caption]");
-          if (mainImg && item) mainImg.src = resolveAsset(item.src);
-          if (mainCap && item) mainCap.textContent = isZh ? item.captionZh : item.captionEn;
-          this.bodyEl.querySelectorAll("[data-select-catalog]").forEach((b) => {
-            b.classList.toggle("is-active", Number(b.dataset.selectCatalog) === idx);
-          });
         });
       });
 
@@ -658,7 +660,6 @@ export class PipModal {
     this.bodyEl.querySelectorAll("[data-pip-jump-proj]").forEach((row) => {
       row.addEventListener("click", () => {
         this.activeProjectId = row.dataset.pipJumpProj;
-        this.activeCatalogIdx = 0;
         this.activeVideoIdx = 0;
         this.activeTab = "project";
         this.renderBody("left");
