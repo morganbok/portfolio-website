@@ -1,5 +1,21 @@
-import { PROJECT_DOSSIERS, AI_STACK_GROUPS, CONTACT_INFO, TRANSLATIONS } from "../data/resume.js";
+import {
+  PROJECT_DOSSIERS,
+  AI_STACK_GROUPS,
+  CONTACT_INFO,
+  RESUME_EXPERIENCE,
+  RESUME_TECH_PROJECTS,
+  RESUME_TOOLS,
+  TRANSLATIONS,
+} from "../data/resume.js";
 import { MicroSlatsLayer } from "../scene/MicroSlatsLayer.js";
+
+function resolveAsset(path) {
+  if (!path) return "";
+  if (/^https?:\/\//.test(path)) return path;
+  const rawBase = import.meta.env?.BASE_URL ?? "./";
+  const base = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
+  return `${base}${path.replace(/^\/+/, "")}`;
+}
 
 export class PipModal {
   constructor({ rootEl, getStageState, getLang, onOpenChange, onCopy, onTabSlide }) {
@@ -16,6 +32,8 @@ export class PipModal {
     this.prevTabIdx = 0;
     this.tabOrder = ["project", "models", "resume"];
     this.activeProjectId = PROJECT_DOSSIERS[0].id;
+    this.activeCatalogIdx = 0;
+    this.activeVideoIdx = 0;
     this.dragOffset = { x: 0, y: 0 };
     this.slotSlats = null;
 
@@ -43,9 +61,9 @@ export class PipModal {
 
           <div class="pip-tabs" role="tablist">
             <span class="pip-tab-slider" data-pip-tab-slider aria-hidden="true"></span>
-            <button type="button" class="pip-tab" data-pip-tab="project">项目详情</button>
-            <button type="button" class="pip-tab" data-pip-tab="models">模型清单</button>
-            <button type="button" class="pip-tab" data-pip-tab="resume">简历速览</button>
+            <button type="button" class="pip-tab" data-pip-tab="project">案例审阅</button>
+            <button type="button" class="pip-tab" data-pip-tab="models">能力工具</button>
+            <button type="button" class="pip-tab" data-pip-tab="resume">完整简历</button>
           </div>
 
           <div class="pip-win-actions">
@@ -206,7 +224,11 @@ export class PipModal {
   open(tab = "project", projectId = null) {
     this.activeTab = tab;
     this.prevTabIdx = this.tabOrder.indexOf(tab);
-    if (projectId) this.activeProjectId = projectId;
+    if (projectId && projectId !== this.activeProjectId) {
+      this.activeProjectId = projectId;
+      this.activeCatalogIdx = 0;
+      this.activeVideoIdx = 0;
+    }
     this.isCompact = false;
     this.dragOffset = { x: 0, y: 0 };
     this._applyCardPosition();
@@ -244,17 +266,141 @@ export class PipModal {
     this.renderBody();
   }
 
+  _renderCaseStills(p, isZh) {
+    if (p.reservedSlot) {
+      return `
+        <div class="pip-media-slot case-hero-reserved">
+          <div class="pip-media-placeholder">
+            <canvas class="pip-slats-canvas" aria-hidden="true"></canvas>
+            <span class="reticle reticle-tl"></span>
+            <span class="reticle reticle-tr"></span>
+            <span class="reticle reticle-bl"></span>
+            <span class="reticle reticle-br"></span>
+            <span class="pip-slot-badge">FPGA · 275 FPS REALTIME</span>
+            <p class="pip-slot-title">${isZh ? p.reservedTitleZh : p.reservedTitleEn}</p>
+            <p class="pip-slot-sub">${isZh ? p.reservedSubZh : p.reservedSubEn}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    if (!p.stills || !p.stills.length) return "";
+
+    // Case 01: clean 2-up balanced square/natural stills gallery
+    if (p.stills.length === 2) {
+      return `
+        <div class="case-stills-dual">
+          ${p.stills
+            .map(
+              (item) => `
+              <figure class="case-still-card">
+                <div class="case-still-frame">
+                  <img src="${resolveAsset(item.src)}" alt="${isZh ? item.captionZh : item.captionEn}" loading="lazy" />
+                </div>
+                <figcaption>${isZh ? item.captionZh : item.captionEn}</figcaption>
+              </figure>
+            `
+            )
+            .join("")}
+        </div>
+      `;
+    }
+
+    // Case 02 (DIVTOP 5 curated B2B posters): Interactive B2B Catalog Showcase (Stills First!)
+    const safeIdx = Math.max(0, Math.min(p.stills.length - 1, this.activeCatalogIdx));
+    const current = p.stills[safeIdx];
+    return `
+      <div class="case-catalog-wrap">
+        <figure class="case-catalog-stage">
+          <div class="case-catalog-main">
+            <img src="${resolveAsset(current.src)}" alt="${isZh ? current.captionZh : current.captionEn}" data-catalog-main-img />
+          </div>
+          <figcaption data-catalog-main-caption>${isZh ? current.captionZh : current.captionEn}</figcaption>
+        </figure>
+        <div class="case-catalog-thumbs">
+          ${p.stills
+            .map(
+              (item, idx) => `
+              <button
+                type="button"
+                class="case-catalog-thumb ${idx === safeIdx ? "is-active" : ""}"
+                data-select-catalog="${idx}"
+                aria-label="Poster ${idx + 1}"
+              >
+                <img src="${resolveAsset(item.src)}" alt="" loading="lazy" />
+                <span>0${idx + 1}</span>
+              </button>
+            `
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  _renderVideoBlock(p, isZh) {
+    if (!p.videos || !p.videos.length) return "";
+    const safeIdx = Math.max(0, Math.min(p.videos.length - 1, this.activeVideoIdx));
+    const activeVid = p.videos[safeIdx];
+
+    const switcherHtml =
+      p.videos.length > 1
+        ? `
+          <div class="case-video-tabs">
+            ${p.videos
+              .map(
+                (v, idx) => `
+                <button
+                  type="button"
+                  class="case-video-tab ${idx === safeIdx ? "is-active" : ""}"
+                  data-select-video="${idx}"
+                >
+                  ${isZh ? v.labelZh : v.labelEn}
+                </button>
+              `
+              )
+              .join("")}
+          </div>
+        `
+        : "";
+
+    return `
+      <section class="case-stage-block case-video-section">
+        <div class="case-video-header">
+          <div class="case-stage-label">${this._t("pip.stageVideo")}</div>
+          ${switcherHtml}
+        </div>
+        <div class="case-video-frame">
+          <video
+            class="case-video-el"
+            data-case-video
+            src="${resolveAsset(activeVid.src)}"
+            poster="${resolveAsset(activeVid.poster)}"
+            muted
+            autoplay
+            loop
+            playsinline
+            preload="metadata"
+          ></video>
+        </div>
+        <p class="case-video-caption" data-video-caption>${isZh ? activeVid.captionZh : activeVid.captionEn}</p>
+      </section>
+    `;
+  }
+
   renderBody(slideDir = null, immediateSlider = false) {
     this._destroySlotSlats();
     this._syncStaticLabels();
     this._updateTabSlider(immediateSlider);
     if (this.bodyEl) {
+      this.bodyEl.scrollTop = 0;
       this.bodyEl.classList.remove("is-slide-right", "is-slide-left");
       if (slideDir === "right" || slideDir === "left") {
         void this.bodyEl.offsetWidth;
         this.bodyEl.classList.add(slideDir === "right" ? "is-slide-right" : "is-slide-left");
       }
     }
+
     const lang = this.getLang();
     const isZh = lang === "zh";
 
@@ -270,66 +416,148 @@ export class PipModal {
             data-pip-select-project="${item.id}"
           >
             <span>${item.index}</span>
-            <span>${isZh ? item.titleZh : item.titleEn}</span>
+            <span>${isZh ? item.shortTitleZh : item.shortTitleEn}</span>
           </button>
         `
       ).join("");
 
-      const mediaHtml = p.media
-        ? `<img src="${p.media}" alt="${isZh ? p.titleZh : p.titleEn}" class="pip-media-real" />`
-        : `
-          <div class="pip-media-placeholder">
-            <canvas class="pip-slats-canvas" aria-hidden="true"></canvas>
-            <span class="reticle reticle-tl"></span>
-            <span class="reticle reticle-tr"></span>
-            <span class="reticle reticle-bl"></span>
-            <span class="reticle reticle-br"></span>
-            <span class="pip-slot-badge">16:9 · UHD READY</span>
-            <p class="pip-slot-title">${this._t("pip.mediaSlotTitle")}</p>
-            <p class="pip-slot-sub">${this._t("pip.mediaSlotSub")}</p>
-          </div>
-        `;
+      const challenges = isZh ? p.challengesZh : p.challengesEn;
+      const approaches = isZh ? p.approachesZh : p.approachesEn;
+      const results = isZh ? p.resultsZh : p.resultsEn;
 
       this.bodyEl.innerHTML = `
         <div class="pip-proj-switcher">${switcherHtml}</div>
-        <div class="pip-project-grid">
-          <div class="pip-media-slot">${mediaHtml}</div>
-          <div class="pip-project-info">
+
+        <article class="case-study">
+          <header class="case-header">
             <div class="pip-proj-meta-row">
               <span class="pip-cat">${p.index} / ${isZh ? p.categoryZh : p.categoryEn}</span>
               <span class="pip-metric">${isZh ? p.metricZh : p.metricEn}</span>
             </div>
-            <h3 class="pip-proj-title" id="pip-title">${isZh ? p.titleZh : p.titleEn}</h3>
-            <div class="pip-detail-block">
-              <div class="pip-detail-label">${this._t("pip.challenge")}</div>
-              <p>${isZh ? p.challengeZh : p.challengeEn}</p>
+            <h3 class="case-title" id="pip-title">${isZh ? p.titleZh : p.titleEn}</h3>
+          </header>
+
+          <!-- Rule 1: Stills First -->
+          ${this._renderCaseStills(p, isZh)}
+
+          <!-- Five-Stage Editorial Flow: Background -> Challenges -> Execution -> [Video] -> Results -> Proof -->
+          <section class="case-stage-block">
+            <div class="case-stage-label">${this._t("pip.stageBg")}</div>
+            <p class="case-prose">${isZh ? p.backgroundZh : p.backgroundEn}</p>
+          </section>
+
+          <section class="case-stage-block">
+            <div class="case-stage-label">${this._t("pip.stageChallenge")}</div>
+            <ul class="case-bullet-list">
+              ${challenges.map((c) => `<li>${c}</li>`).join("")}
+            </ul>
+          </section>
+
+          <section class="case-stage-block">
+            <div class="case-stage-label">${this._t("pip.stageApproach")}</div>
+            <div class="case-approaches">
+              ${approaches
+                .map(
+                  (grp) => `
+                  <div class="case-approach-group">
+                    <h4>${grp.label}</h4>
+                    <ul class="case-bullet-list">
+                      ${grp.items.map((it) => `<li>${it}</li>`).join("")}
+                    </ul>
+                  </div>
+                `
+                )
+                .join("")}
             </div>
-            <div class="pip-detail-block">
-              <div class="pip-detail-label">${this._t("pip.approach")}</div>
-              <p>${isZh ? p.approachZh : p.approachEn}</p>
+          </section>
+
+          <!-- Rule 2 & 3: Autoplay Muted Loop Video (Case 01 only) after Execution & before Results -->
+          ${this._renderVideoBlock(p, isZh)}
+
+          <section class="case-stage-block">
+            <div class="case-stage-label">${this._t("pip.stageResult")}</div>
+            <div class="case-metrics-grid">
+              ${results
+                .map(
+                  (res) => `
+                  <div class="case-metric-card">
+                    <strong>${res.value}</strong>
+                    <span>${res.label}</span>
+                  </div>
+                `
+                )
+                .join("")}
             </div>
-            <div class="pip-detail-block">
-              <div class="pip-detail-label">${this._t("pip.stack")}</div>
-              <div class="pip-tags">
-                ${p.stack.map((tag) => `<span class="pip-tag">${tag}</span>`).join("")}
-              </div>
-            </div>
+          </section>
+
+          <section class="case-proof-box">
+            <div class="case-stage-label">${this._t("pip.stageProof")}</div>
+            <p>${isZh ? p.proofZh : p.proofEn}</p>
+          </section>
+
+          <div class="pip-tags">
+            ${p.stack.map((tag) => `<span class="pip-tag">${tag}</span>`).join("")}
           </div>
-        </div>
+        </article>
       `;
 
+      // Wire project pills
       this.bodyEl.querySelectorAll("[data-pip-select-project]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          this.activeProjectId = btn.dataset.pipSelectProject;
+          const nextId = btn.dataset.pipSelectProject;
+          if (nextId === this.activeProjectId) return;
+          this.activeProjectId = nextId;
+          this.activeCatalogIdx = 0;
+          this.activeVideoIdx = 0;
           this.renderBody();
         });
       });
 
+      // Wire Case 02 catalog thumbnail switcher smoothly without re-rendering whole body
+      this.bodyEl.querySelectorAll("[data-select-catalog]").forEach((thumbBtn) => {
+        thumbBtn.addEventListener("click", () => {
+          const idx = Number(thumbBtn.dataset.selectCatalog) || 0;
+          this.activeCatalogIdx = idx;
+          const item = p.stills[idx];
+          const mainImg = this.bodyEl.querySelector("[data-catalog-main-img]");
+          const mainCap = this.bodyEl.querySelector("[data-catalog-main-caption]");
+          if (mainImg && item) mainImg.src = resolveAsset(item.src);
+          if (mainCap && item) mainCap.textContent = isZh ? item.captionZh : item.captionEn;
+          this.bodyEl.querySelectorAll("[data-select-catalog]").forEach((b) => {
+            b.classList.toggle("is-active", Number(b.dataset.selectCatalog) === idx);
+          });
+        });
+      });
+
+      // Wire Case 01 muted video switcher (Lotus vs Dongchedi)
+      const videoEl = this.bodyEl.querySelector("[data-case-video]");
+      if (videoEl) {
+        videoEl.play().catch(() => {});
+        this.bodyEl.querySelectorAll("[data-select-video]").forEach((vBtn) => {
+          vBtn.addEventListener("click", () => {
+            const idx = Number(vBtn.dataset.selectVideo) || 0;
+            this.activeVideoIdx = idx;
+            const vItem = p.videos[idx];
+            if (!vItem) return;
+            videoEl.pause();
+            videoEl.poster = resolveAsset(vItem.poster);
+            videoEl.src = resolveAsset(vItem.src);
+            videoEl.load();
+            videoEl.play().catch(() => {});
+            const vCap = this.bodyEl.querySelector("[data-video-caption]");
+            if (vCap) vCap.textContent = isZh ? vItem.captionZh : vItem.captionEn;
+            this.bodyEl.querySelectorAll("[data-select-video]").forEach((b) => {
+              b.classList.toggle("is-active", Number(b.dataset.selectVideo) === idx);
+            });
+          });
+        });
+      }
+
       const slatsCanvas = this.bodyEl.querySelector(".pip-slats-canvas");
       if (slatsCanvas) {
         this.slotSlats = new MicroSlatsLayer(slatsCanvas, {
-          cols: 22,
-          rows: 12,
+          cols: 24,
+          rows: 13,
           speed: 0.85,
           opacity: 0.72,
           active: true,
@@ -361,35 +589,60 @@ export class PipModal {
       return;
     }
 
-    // Compact 1-Page Executive Resume
+    // Complete Bilingual Resume Sheet
     this.bodyEl.innerHTML = `
       <div class="pip-resume-sheet" id="pip-title">
         <div class="pip-resume-head">
           <div>
-            <h3>${CONTACT_INFO.name}</h3>
+            <h3>${isZh ? CONTACT_INFO.nameZh : CONTACT_INFO.nameEn}</h3>
             <p class="pip-resume-role">${this._t("pip.resumeRole")}</p>
           </div>
           <div class="pip-resume-edu">
-            <div>${isZh ? CONTACT_INFO.educationZh : CONTACT_INFO.educationEn}</div>
-            <div>${isZh ? CONTACT_INFO.locationZh : CONTACT_INFO.locationEn}</div>
+            <div>${isZh ? CONTACT_INFO.educationResumeZh : CONTACT_INFO.educationResumeEn}</div>
+            <div>${isZh ? CONTACT_INFO.locationZh : CONTACT_INFO.locationEn} · ${CONTACT_INFO.phone}</div>
           </div>
         </div>
 
         <p class="pip-resume-summary">${this._t("pip.resumeSummary")}</p>
 
-        <div class="pip-resume-section-title">${this._t("pip.resumeProjects")}</div>
-        <div class="pip-resume-list">
-          ${PROJECT_DOSSIERS.map(
-            (p) => `
-              <div class="pip-resume-item" data-pip-jump-proj="${p.id}">
-                <div class="pip-resume-item-head">
-                  <strong>${p.index} · ${isZh ? p.titleZh : p.titleEn}</strong>
-                  <span>${isZh ? p.metricZh : p.metricEn}</span>
+        <div class="pip-resume-section-title">${this._t("pip.resumeExp")}</div>
+        <div class="resume-exp-list">
+          ${RESUME_EXPERIENCE.map(
+            (exp) => `
+              <div class="resume-exp-card ${exp.caseId ? "is-clickable" : ""}" ${exp.caseId ? `data-pip-jump-proj="${exp.caseId}"` : ""}>
+                <div class="resume-exp-head">
+                  <div>
+                    <strong>${isZh ? exp.orgZh : exp.orgEn}</strong>
+                    <span class="resume-exp-role"> · ${isZh ? exp.roleZh : exp.roleEn}</span>
+                  </div>
+                  <span class="resume-exp-period">${isZh ? exp.periodZh : exp.periodEn}${exp.caseId ? " ↗" : ""}</span>
                 </div>
-                <p>${isZh ? p.approachZh : p.approachEn}</p>
+                <ul class="case-bullet-list">
+                  ${(isZh ? exp.bulletsZh : exp.bulletsEn).map((b) => `<li>${b}</li>`).join("")}
+                </ul>
               </div>
             `
           ).join("")}
+        </div>
+
+        <div class="pip-resume-section-title">${this._t("pip.resumeTech")}</div>
+        <div class="pip-resume-list">
+          ${RESUME_TECH_PROJECTS.map(
+            (tp) => `
+              <div class="pip-resume-item ${tp.caseId ? "is-clickable" : ""}" ${tp.caseId ? `data-pip-jump-proj="${tp.caseId}"` : ""}>
+                <div class="pip-resume-item-head">
+                  <strong>${isZh ? tp.titleZh : tp.titleEn}</strong>
+                  <span>${tp.year}${tp.caseId ? " ↗" : ""}</span>
+                </div>
+                <p>${isZh ? tp.descZh : tp.descEn}</p>
+              </div>
+            `
+          ).join("")}
+        </div>
+
+        <div class="pip-resume-section-title">${this._t("pip.resumeTools")}</div>
+        <div class="pip-tags">
+          ${RESUME_TOOLS.map((tool) => `<span class="pip-tag">${tool}</span>`).join("")}
         </div>
 
         <div class="pip-resume-footer">
@@ -405,6 +658,8 @@ export class PipModal {
     this.bodyEl.querySelectorAll("[data-pip-jump-proj]").forEach((row) => {
       row.addEventListener("click", () => {
         this.activeProjectId = row.dataset.pipJumpProj;
+        this.activeCatalogIdx = 0;
+        this.activeVideoIdx = 0;
         this.activeTab = "project";
         this.renderBody("left");
       });

@@ -733,7 +733,18 @@ a {
 }
 
 .cinema-header {
-  max-width: 420px;
+  position: relative;
+  max-width: 480px;
+  padding: 10px 24px 18px 0;
+}
+
+.cinema-header::before {
+  content: "";
+  position: absolute;
+  inset: -24px -48px -28px -32px;
+  background: radial-gradient(ellipse at 28% 42%, rgba(6, 7, 10, 0.72) 0%, rgba(6, 7, 10, 0.34) 48%, rgba(6, 7, 10, 0) 78%);
+  pointer-events: none;
+  z-index: -1;
 }
 
 .cinema-title {
@@ -748,15 +759,15 @@ a {
 .cinema-hint {
   font-size: 13px;
   color: var(--text-muted);
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
 }
 
 .works-dock {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   width: 100%;
-  max-width: 1180px;
+  max-width: 1080px;
   margin: 0 auto;
 }
 
@@ -1020,8 +1031,8 @@ a {
   --drag-y: 0px;
   position: relative;
   z-index: 2;
-  width: min(860px, 94vw);
-  max-height: min(84vh, 720px);
+  width: min(960px, 94vw);
+  max-height: min(88vh, 780px);
   display: flex;
   flex-direction: column;
   border-radius: 22px;
@@ -1642,6 +1653,370 @@ a {
   }
 }
 
+/* Five-Stage Director Monitor Case Study Layout */
+.case-study {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.case-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.case-title {
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 500;
+  line-height: 1.24;
+  color: var(--text);
+}
+
+/* Case 01 Dual 1:1 MG Stills Gallery (Stills First) */
+.case-stills-dual {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.case-still-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.case-still-frame {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #08090e;
+}
+
+.case-still-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.case-still-card figcaption,
+.case-catalog-stage figcaption {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Case 02 DIVTOP B2B Interactive Catalog Showcase */
+.case-catalog-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.case-catalog-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.case-catalog-main {
+  height: 310px;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #07090e;
+  display: grid;
+  place-items: center;
+}
+
+.case-catalog-main img {
+  max-height: 310px;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.case-catalog-thumbs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.case-catalog-thumb {
+  position: relative;
+  height: 68px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #090b10;
+  opacity: 0.65;
+  transition: opacity 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.case-catalog-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.case-catalog-thumb span {
+  position: absolute;
+  left: 6px;
+  bottom: 5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(7, 8, 12, 0.78);
+  color: var(--text);
+}
+
+.case-catalog-thumb:hover {
+  opacity: 0.92;
+}
+
+.case-catalog-thumb.is-active {
+  opacity: 1;
+  border-color: rgba(167, 139, 250, 0.68);
+  transform: translateY(-1px);
+}
+
+/* Case 03 Reserved 16:9 Viewfinder Slot */
+.case-hero-reserved {
+  max-height: 290px;
+}
+
+/* Five-Stage Prose & Bullet Lists */
+.case-stage-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.case-stage-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--accent-violet);
+}
+
+.case-prose {
+  font-size: 13.5px;
+  line-height: 1.72;
+  color: var(--text-muted);
+}
+
+.case-bullet-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.case-bullet-list li {
+  position: relative;
+  padding-left: 14px;
+  font-size: 13px;
+  line-height: 1.64;
+  color: var(--text-muted);
+}
+
+.case-bullet-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+}
+
+.case-approaches {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.case-approach-group {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.case-approach-group h4 {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+/* Inline Muted Autoplay Loop Commercial Film Player */
+.case-video-section {
+  gap: 10px;
+}
+
+.case-video-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.case-video-tabs {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.case-video-tab {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s ease;
+}
+
+.case-video-tab.is-active {
+  color: var(--text);
+  background: rgba(167, 139, 250, 0.24);
+  border-color: rgba(167, 139, 250, 0.48);
+}
+
+.case-video-frame {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #050609;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.case-video-el {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.case-video-caption {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* Quantitative Results Cards & Proof Callout */
+.case-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.case-metric-card {
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.case-metric-card strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.case-metric-card span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.case-proof-box {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.11), rgba(212, 168, 106, 0.06));
+  border: 1px solid rgba(167, 139, 250, 0.26);
+}
+
+.case-proof-box p {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+/* Full Resume Experience Cards */
+.resume-exp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.resume-exp-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.resume-exp-card.is-clickable,
+.pip-resume-item.is-clickable {
+  cursor: pointer;
+}
+
+.resume-exp-card.is-clickable:hover {
+  border-color: rgba(167, 139, 250, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.resume-exp-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.resume-exp-head strong {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.resume-exp-role {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.resume-exp-period {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-amber);
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .topbar-nav {
@@ -1649,13 +2024,18 @@ a {
   }
 
   .works-dock {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 
-  .pip-project-grid,
+  .case-stills-dual,
+  .case-metrics-grid,
   .pip-models-grid,
   .pip-resume-list {
     grid-template-columns: 1fr;
+  }
+
+  .case-catalog-thumbs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .frame-rail {

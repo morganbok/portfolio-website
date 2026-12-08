@@ -242,11 +242,15 @@ class PortfolioApp {
 
     const eduEl = document.querySelector("[data-contact-edu]");
     const locEl = document.querySelector("[data-contact-loc]");
+    const brandEl = document.querySelector("[data-brand-name]");
     if (eduEl) {
       eduEl.textContent = this.lang === "zh" ? CONTACT_INFO.educationZh : CONTACT_INFO.educationEn;
     }
     if (locEl) {
       locEl.textContent = this.lang === "zh" ? CONTACT_INFO.locationZh : CONTACT_INFO.locationEn;
+    }
+    if (brandEl) {
+      brandEl.textContent = this.lang === "zh" ? CONTACT_INFO.nameZh : CONTACT_INFO.nameEn;
     }
 
     const langBtn = document.querySelector("[data-lang-toggle]");
