@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
-      content="莫庚（BOK GENG）— 复旦微电子出身，在上海做 AI 视觉、动态短片与交互原型。"
+      content="莫庚（BOK GENG）— 复旦大学微电子本科毕业，专注 AI 视觉、动态短片与交互原型。"
       data-i18n-content="meta.description"
     />
     <meta name="theme-color" content="#08090c" />
@@ -32,7 +32,7 @@
       </div>
     </div>
 
-    <!-- Machined top bar -->
+    <!-- Machined top bar (5 stops: 00 Intro -> 01 Front Profile -> 02 Back Bench -> 03 Side Archive -> 04 Contact) -->
     <header class="topbar">
       <button type="button" class="brand" data-jump-stop="0" aria-label="BOK.OS">
         <span class="brand-led" aria-hidden="true"></span>
@@ -43,9 +43,10 @@
 
       <nav class="chapter-nav" aria-label="Chapters">
         <button type="button" class="chapter-btn" data-jump-stop="0" data-nav-stop="0"><i>00</i><span data-i18n="nav.c0">序幕</span></button>
-        <button type="button" class="chapter-btn" data-jump-stop="1" data-nav-stop="1"><i>01</i><span data-i18n="nav.c1">工作台</span></button>
-        <button type="button" class="chapter-btn" data-jump-stop="2" data-nav-stop="2"><i>02</i><span data-i18n="nav.c2">案卷</span></button>
-        <button type="button" class="chapter-btn" data-jump-stop="3" data-nav-stop="3"><i>03</i><span data-i18n="nav.c3">联系</span></button>
+        <button type="button" class="chapter-btn" data-jump-stop="1" data-nav-stop="1"><i>01</i><span data-i18n="nav.c1">简介</span></button>
+        <button type="button" class="chapter-btn" data-jump-stop="2" data-nav-stop="2"><i>02</i><span data-i18n="nav.c2">工作台</span></button>
+        <button type="button" class="chapter-btn" data-jump-stop="3" data-nav-stop="3"><i>03</i><span data-i18n="nav.c3">案卷</span></button>
+        <button type="button" class="chapter-btn" data-jump-stop="4" data-nav-stop="4"><i>04</i><span data-i18n="nav.c4">联系</span></button>
       </nav>
 
       <div class="topbar-actions">
@@ -78,7 +79,7 @@
       <span class="hud-corner hud-tl"></span><span class="hud-corner hud-tr"></span>
       <span class="hud-corner hud-bl"></span><span class="hud-corner hud-br"></span>
       <span class="hud-side hud-left" data-hud-ev>EV 0.0</span>
-      <span class="hud-side hud-right" data-hud-stop>STOP 00 / 03</span>
+      <span class="hud-side hud-right" data-hud-stop>STOP 00 / 04</span>
     </div>
 
     <div class="acts-overlay">
@@ -90,47 +91,60 @@
             <span class="hero-name-zh">莫庚</span>
             <span class="hero-name-en">BOK GENG</span>
           </h1>
-          <p class="hero-copy" data-i18n="hero.copy">复旦微电子出身，在上海做 AI 视觉、动态短片，也自己写交互原型。</p>
+          <p class="hero-copy" data-i18n="hero.copy">复旦微电子本科毕业，做 AI 视觉与动态短片，也自己写交互原型。</p>
           <dl class="spec-strip">
-            <div><dt data-i18n="hero.baseLabel">BASE</dt><dd data-i18n="hero.base">上海</dd></div>
-            <div><dt data-i18n="hero.eduLabel">EDU</dt><dd data-i18n="hero.edu">复旦微电子</dd></div>
-            <div><dt data-i18n="hero.roleLabel">ROLE</dt><dd data-i18n="hero.role">视觉 / 短片 / 交互</dd></div>
+            <div><dt data-i18n="hero.degLabel">DEGREE</dt><dd data-i18n="hero.deg">复旦微电子毕业</dd></div>
+            <div><dt data-i18n="hero.focusLabel">FOCUS</dt><dd data-i18n="hero.focus">AI 视觉 · 短片</dd></div>
+            <div><dt data-i18n="hero.roleLabel">BUILD</dt><dd data-i18n="hero.role">交互原型 · 硬件底子</dd></div>
           </dl>
           <div class="btn-row">
-            <button type="button" class="btn-ti btn-ti--primary" data-jump-stop="1" data-i18n="hero.primaryCta">进入工作台</button>
-            <button type="button" class="btn-ti" data-jump-stop="2" data-i18n="hero.secondaryCta">直看案卷</button>
+            <button type="button" class="btn-ti btn-ti--primary" data-jump-stop="1" data-i18n="hero.primaryCta">认识莫庚</button>
+            <button type="button" class="btn-ti" data-jump-stop="3" data-i18n="hero.secondaryCta">直看案卷</button>
           </div>
           <p class="hero-hint"><span class="hint-line"></span><span data-hero-hint>轻拨滚轮切幕 · 底部对焦环可自由搓动</span></p>
         </div>
       </section>
 
-      <!-- 01 Back-orbit workbench (rendered by Workbench.js) -->
-      <section class="bench" data-act="1" data-bench></section>
-
-      <!-- 02 Side profile: archive index -->
-      <section class="act-panel act-right act-works" data-act="2">
+      <!-- 01 Front-facing mech stop: Who I am & career beats -->
+      <section class="act-panel act-left act-profile" data-act="1">
         <div class="act-inner">
-          <p class="unit-tag"><span class="led"></span><span data-i18n="works.kicker">ARCHIVE 02 // WORKS &amp; LAB</span></p>
+          <p class="unit-tag"><span class="led"></span><span data-i18n="profile.kicker">PROFILE 01 // WHO I AM</span></p>
+          <h2 class="section-title" data-i18n-html="profile.title">微电子毕业，<br />现在一头扎进视觉与影像</h2>
+          <p class="section-sub" data-i18n="profile.sub"></p>
+          <div class="profile-beats" data-profile-beats></div>
+          <div class="btn-row">
+            <button type="button" class="btn-ti btn-ti--primary" data-jump-stop="2" data-i18n="profile.cta">进入背面工作台</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 Back-orbit workbench (rendered by Workbench.js) -->
+      <section class="bench" data-act="2" data-bench></section>
+
+      <!-- 03 Side profile: archive index -->
+      <section class="act-panel act-right act-works" data-act="3">
+        <div class="act-inner">
+          <p class="unit-tag"><span class="led"></span><span data-i18n="works.kicker">ARCHIVE 03 // WORKS &amp; LAB</span></p>
           <h2 class="section-title" data-i18n-html="works.title">做过的事，<br />直接看现场</h2>
           <p class="section-sub" data-i18n="works.sub"></p>
           <ol class="work-index" data-work-index></ol>
         </div>
       </section>
 
-      <!-- 03 Contact I/O -->
-      <section class="act-panel act-left act-contact" data-act="3">
+      <!-- 04 Contact I/O -->
+      <section class="act-panel act-left act-contact" data-act="4">
         <div class="act-inner">
-          <p class="unit-tag"><span class="led"></span><span data-i18n="contact.kicker">I/O PORT 03 // CONNECT</span></p>
+          <p class="unit-tag"><span class="led"></span><span data-i18n="contact.kicker">I/O PORT 04 // CONNECT</span></p>
           <h2 class="section-title" data-i18n-html="contact.title">想一起做点好玩的？<br />直接找我</h2>
           <p class="section-body" data-i18n="contact.copy"></p>
           <div class="cred-list">
             <div class="cred-row">
-              <span data-i18n="contact.eduLabel">教育背景</span>
-              <strong data-contact-edu>复旦大学 · 微电子科学与工程</strong>
+              <span data-i18n="contact.eduLabel">毕业院校</span>
+              <strong data-contact-edu>复旦大学 · 微电子科学与工程 工学学士（已毕业）</strong>
             </div>
             <div class="cred-row">
-              <span data-i18n="contact.locLabel">坐标身份</span>
-              <strong data-contact-loc>上海 · 马来西亚籍</strong>
+              <span data-i18n="contact.locLabel">国籍身份</span>
+              <strong data-contact-loc>马来西亚籍</strong>
             </div>
           </div>
           <div class="io-grid">

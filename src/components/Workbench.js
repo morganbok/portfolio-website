@@ -10,20 +10,6 @@ function resolveAsset(path) {
   return `${base}${path.replace(/^\/+/, "")}`;
 }
 
-function getShanghaiTime() {
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Shanghai",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    }).format(new Date());
-  } catch {
-    return new Date().toTimeString().slice(0, 8);
-  }
-}
-
 export class Workbench {
   constructor(rootEl, { getLang = () => "zh", onOpenProject, onOpenModels, onPeekChange, audio } = {}) {
     this.rootEl = rootEl;
@@ -48,13 +34,11 @@ export class Workbench {
     this.lab = null;
     this.die = null;
     this._stillTimer = null;
-    this._clockTimer = null;
 
     this._render();
     this._bind();
     this._mountDie();
     this._renderChannel();
-    this._startClock();
     this.refreshLang();
   }
 
@@ -156,7 +140,7 @@ export class Workbench {
             <span class="win-grip" aria-hidden="true"><i></i><i></i><i></i></span>
             <span class="win-code">WIN-03</span>
             <span class="win-title" data-b-i18n="win3.title"></span>
-            <span class="win-clock" data-sh-clock>--:--:--</span>
+            <span class="win-clock">FUDAN · B.ENG</span>
           </header>
           <div class="win-body win-body--about">
             <div class="die-stage" data-die-stage data-no-swipe>
@@ -184,7 +168,6 @@ export class Workbench {
     this.sigEl = this.rootEl.querySelector("[data-win-sig]");
     this.peekBtn = this.rootEl.querySelector("[data-bench-peek]");
     this.peekLabelEl = this.rootEl.querySelector("[data-peek-label]");
-    this.clockEl = this.rootEl.querySelector("[data-sh-clock]");
     this.dieStageEl = this.rootEl.querySelector("[data-die-stage]");
     this.winEls = {
       1: this.rootEl.querySelector('[data-win="1"]'),
@@ -200,14 +183,6 @@ export class Workbench {
       modelUrl: null,
       onSpin: () => this.audio?.playDetent(0.55),
     });
-  }
-
-  _startClock() {
-    const update = () => {
-      if (this.clockEl) this.clockEl.textContent = `${getShanghaiTime()} CST`;
-    };
-    update();
-    this._clockTimer = setInterval(update, 1000);
   }
 
   _bringToFront(id) {
@@ -517,7 +492,6 @@ export class Workbench {
   }
 
   dispose() {
-    clearInterval(this._clockTimer);
     this._destroyChannelMedia();
     this.die?.dispose();
   }

@@ -61,7 +61,7 @@ export class OpticalCursor {
 
     if (
       target.closest(
-        ".btn-ti, .key-btn, .hw-switch, .chapter-btn, .pip-tab, .pip-proj-pill, .pip-resume-item, .brand, .ch-btn, .router-node, .work-row, .io-port, .ring-notch"
+        ".btn-ti, .key-btn, .hw-switch, .chapter-btn, .pip-tab, .pip-proj-pill, .pip-resume-item, .brand, .ch-btn, .router-node, .work-row, .beat-row, .io-port, .ring-notch, .lab-mesh-btn"
       )
     ) {
       return { mode: "focus", label: "" };

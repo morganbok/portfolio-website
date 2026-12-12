@@ -1,32 +1,35 @@
 import { TRANSLATIONS } from "../data/site.js";
 
-// Interactive "variable-depth real-time stitching" simulator for the FPGA thesis.
-// Two virtual cameras overlap in a central band. A fixed single-plane stitch only
-// aligns the far plane, so near structures tear and ghost as depth changes; the
-// FPGA mode re-aligns row by row as the line-buffer scan passes.
+// Intuitive APAP (As-Projective-As-Possible) Variable-Depth Image Stitching Demo.
+// Compares:
+//   LEFT  — Global Homography (1 rigid matrix for the whole frame): far skyline aligns,
+//           but near-plane foreground tears into obvious double-vision ghosting.
+//   RIGHT — APAP Local Mesh Warping (Moving-DLT spatially-varying cell grid on FPGA):
+//           mesh cells deform locally around near features so near AND far align cleanly.
 
 const VW = 1600;
 const VH = 900;
-const BAND_X0 = 0.42 * VW;
-const BAND_X1 = 0.58 * VW;
-const STRIPS = 30;
+const COLS = 12;
+const ROWS = 7;
 
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const FEATURES = [
-  { x: 800, y: 560, kind: "target" },
-  { x: 700, y: 290, kind: "beam" },
-  { x: 905, y: 290, kind: "beam" },
+// Foreground feature anchors where Moving-DLT weights peak
+const NEAR_ANCHORS = [
+  { x: 800, y: 530, r: 290 }, // center calibration monolith & target
+  { x: 640, y: 315, r: 220 }, // left beam joint
+  { x: 960, y: 315, r: 220 }, // right beam joint
 ];
+
+function gaussianWeight(x, y) {
+  let maxW = 0;
+  for (let i = 0; i < NEAR_ANCHORS.length; i += 1) {
+    const a = NEAR_ANCHORS[i];
+    const dx = x - a.x;
+    const dy = y - a.y;
+    const w = Math.exp(-(dx * dx + dy * dy) / (2 * a.r * a.r));
+    if (w > maxW) maxW = w;
+  }
+  return maxW;
+}
 
 export class StitchLab {
   constructor(container, { getLang = () => "zh", compact = false, onInteract = null } = {}) {
@@ -35,11 +38,11 @@ export class StitchLab {
     this.compact = compact;
     this.onInteract = onInteract;
 
-    this.mode = "split";
-    this.depth = 0.38; // 0 = near, 1 = far
+    this.mode = "split"; // "split" | "fixed" | "fpga"
+    this.showMesh = true;
+    this.depth = 0.68; // 0 = flat (small parallax), 1 = strong variable depth
     this.split = 0.5;
     this.scanY = 0;
-    this.aligned = new Float32Array(STRIPS);
     this.lastInteract = -1e9;
     this.active = false;
     this.inView = true;
@@ -49,8 +52,6 @@ export class StitchLab {
     this._buildDom();
     this._bind();
     this._resize();
-    const d0 = this._disparity();
-    this.aligned.fill(d0);
     this.setActive(true);
   }
 
@@ -64,6 +65,7 @@ export class StitchLab {
     root.className = `lab${this.compact ? " lab--compact" : ""}`;
     root.setAttribute("data-no-swipe", "");
     root.innerHTML = `
+      ${this.compact ? "" : `<p class="lab-explain" data-lab-explain></p>`}
       <div class="lab-screen" data-lab-screen>
         <canvas class="lab-canvas"></canvas>
         <span class="lab-tag lab-tag--l" data-lab-tag-l></span>
@@ -76,6 +78,10 @@ export class StitchLab {
           <button type="button" data-lab-mode="fixed"></button>
           <button type="button" data-lab-mode="fpga"></button>
         </div>
+        <button type="button" class="lab-mesh-btn is-on" data-lab-mesh>
+          <span class="hw-led" aria-hidden="true"></span>
+          <span data-lab-mesh-label></span>
+        </button>
         <label class="lab-depth">
           <span class="lab-depth-label" data-lab-depth-label></span>
           <span class="lab-depth-end" data-lab-near></span>
@@ -85,7 +91,7 @@ export class StitchLab {
         <div class="lab-tele">
           <div class="lab-tele-item"><b>275</b><i>FPS</i></div>
           ${this.compact ? "" : `<div class="lab-tele-item"><b>362 μs</b><i>/ FRAME</i></div><div class="lab-tele-item"><b>1.28%</b><i>LUT</i></div>`}
-          <div class="lab-tele-item lab-tele-item--err"><b data-lab-err>Δ 0.0</b><i data-lab-err-label></i></div>
+          <div class="lab-tele-item lab-tele-item--err"><b data-lab-err>Δ 0px</b><i data-lab-err-label></i></div>
         </div>
       </div>
       ${this.compact ? "" : `<p class="lab-hint" data-lab-hint></p>`}
@@ -97,6 +103,7 @@ export class StitchLab {
     this.ctx = this.canvas.getContext("2d");
     this.dividerEl = root.querySelector("[data-lab-divider]");
     this.rangeEl = root.querySelector("[data-lab-range]");
+    this.meshBtn = root.querySelector("[data-lab-mesh]");
     this.errEl = root.querySelector("[data-lab-err]");
     this.refreshLang();
     this._syncModeUi();
@@ -104,11 +111,14 @@ export class StitchLab {
 
   refreshLang() {
     const q = (s) => this.root.querySelector(s);
+    const exp = q("[data-lab-explain]");
+    if (exp) exp.textContent = this._tr("lab.explain");
     q("[data-lab-tag-l]").textContent = this._tr("lab.leftTag");
     q("[data-lab-tag-r]").textContent = this._tr("lab.rightTag");
     q("[data-lab-depth-label]").textContent = this._tr("lab.depth");
     q("[data-lab-near]").textContent = this._tr("lab.near");
     q("[data-lab-far]").textContent = this._tr("lab.far");
+    q("[data-lab-mesh-label]").textContent = this._tr("lab.mesh");
     q("[data-lab-err-label]").textContent = this._tr("lab.err");
     const hint = q("[data-lab-hint]");
     if (hint) hint.textContent = this._tr("lab.hint");
@@ -124,6 +134,7 @@ export class StitchLab {
     this.root.classList.toggle("is-split", this.mode === "split");
     this.root.dataset.mode = this.mode;
     this.dividerEl.style.left = `${(this.split * 100).toFixed(2)}%`;
+    this.meshBtn?.classList.toggle("is-on", this.showMesh);
   }
 
   _touch() {
@@ -145,10 +156,16 @@ export class StitchLab {
       });
     });
 
+    this.meshBtn?.addEventListener("click", () => {
+      this.showMesh = !this.showMesh;
+      this._syncModeUi();
+      this._touch();
+    });
+
     let dragging = false;
     const setFromEvent = (e) => {
       const r = this.screen.getBoundingClientRect();
-      this.split = Math.max(0.06, Math.min(0.94, (e.clientX - r.left) / Math.max(1, r.width)));
+      this.split = Math.max(0.08, Math.min(0.92, (e.clientX - r.left) / Math.max(1, r.width)));
       this.dividerEl.style.left = `${(this.split * 100).toFixed(2)}%`;
     };
     this.screen.addEventListener("pointerdown", (e) => {
@@ -185,16 +202,16 @@ export class StitchLab {
     const dpr = Math.min(window.devicePixelRatio || 1, this.compact ? 1.5 : 2);
     const w = Math.round(r.width * dpr);
     const h = Math.round(r.height * dpr);
-    if (w === this.canvas.width && h === this.canvas.height && this.far) return;
+    if (w === this.canvas.width && h === this.canvas.height && this.farLayer) return;
     this.canvas.width = w;
     this.canvas.height = h;
     this.scale = w / VW;
-    this.far = this._renderFar(w, h);
-    this.near = this._renderNear(w, h);
+    this.farLayer = this._bakeFar(w, h);
+    this.nearClean = this._bakeNear(w, h, "clean");
+    this.nearGhost = this._bakeNear(w, h, "ghost");
   }
 
-  // ---------- Offscreen scene layers ----------
-  _layer(w, h) {
+  _makeLayer(w, h) {
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
@@ -203,370 +220,378 @@ export class StitchLab {
     return { c, ctx };
   }
 
-  _renderFar(w, h) {
-    const { c, ctx } = this._layer(w, h);
-    const rnd = mulberry32(7);
-    const sky = ctx.createLinearGradient(0, 0, 0, 600);
-    sky.addColorStop(0, "#0a0c10");
-    sky.addColorStop(1, "#181b22");
+  // Far Plane: clean skyline & perspective floor (aligned in BOTH Global and APAP)
+  _bakeFar(w, h) {
+    const { c, ctx } = this._makeLayer(w, h);
+    const sky = ctx.createLinearGradient(0, 0, 0, 580);
+    sky.addColorStop(0, "#090b10");
+    sky.addColorStop(1, "#161a22");
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, VW, 600);
+    ctx.fillRect(0, 0, VW, 580);
 
-    const glow = ctx.createRadialGradient(1220, 210, 10, 1220, 210, 260);
-    glow.addColorStop(0, "rgba(220,225,232,0.16)");
-    glow.addColorStop(1, "rgba(220,225,232,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(900, 0, 700, 520);
+    // Distant skyline silhouettes
+    const towers = [
+      [40, 210, 74], [128, 290, 86], [230, 180, 62], [310, 320, 76], [405, 220, 68],
+      [495, 260, 82], [595, 195, 70], [685, 310, 84], [790, 240, 72], [885, 335, 86],
+      [990, 215, 74], [1085, 285, 82], [1185, 190, 68], [1270, 310, 88], [1375, 230, 76],
+      [1470, 260, 90],
+    ];
+    towers.forEach(([x, bh, bw], idx) => {
+      ctx.fillStyle = idx % 2 === 0 ? "#1a1f29" : "#151922";
+      ctx.fillRect(x, 580 - bh, bw, bh);
+      ctx.strokeStyle = "rgba(220,225,232,0.12)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, 580 - bh, bw, bh);
+    });
 
-    // Distant skyline
-    let x = -20;
-    while (x < VW + 20) {
-      const bw = 40 + rnd() * 90;
-      const bh = 110 + rnd() * 300;
-      const shade = 22 + Math.floor(rnd() * 14);
-      ctx.fillStyle = `rgb(${shade},${shade + 3},${shade + 9})`;
-      ctx.fillRect(x, 600 - bh, bw - 4, bh);
-      for (let wy = 600 - bh + 12; wy < 590; wy += 14) {
-        for (let wx = x + 6; wx < x + bw - 10; wx += 10) {
-          const r = rnd();
-          if (r > 0.86) {
-            ctx.fillStyle = r > 0.985 ? "rgba(224,164,88,0.7)" : "rgba(200,208,220,0.32)";
-            ctx.fillRect(wx, wy, 4, 5);
-          }
-        }
-      }
-      x += bw;
-    }
-
-    // Floor with perspective grid
-    ctx.fillStyle = "#0c0e12";
-    ctx.fillRect(0, 600, VW, 300);
-    ctx.strokeStyle = "rgba(220,225,232,0.10)";
+    // Ground plane
+    ctx.fillStyle = "#0b0d12";
+    ctx.fillRect(0, 580, VW, 320);
+    ctx.strokeStyle = "rgba(220,225,232,0.12)";
     ctx.lineWidth = 1.2;
-    for (let i = -16; i <= 16; i += 1) {
+    for (let i = -14; i <= 14; i += 1) {
       ctx.beginPath();
-      ctx.moveTo(800 + i * 18, 600);
-      ctx.lineTo(800 + i * 150, 900);
+      ctx.moveTo(800 + i * 24, 580);
+      ctx.lineTo(800 + i * 165, 900);
       ctx.stroke();
     }
-    let gy = 604;
-    let step = 4;
-    while (gy < 900) {
+    let y = 588;
+    let step = 8;
+    while (y < 900) {
       ctx.beginPath();
-      ctx.moveTo(0, gy);
-      ctx.lineTo(VW, gy);
+      ctx.moveTo(0, y);
+      ctx.lineTo(VW, y);
       ctx.stroke();
-      step *= 1.32;
-      gy += step;
+      step *= 1.3;
+      y += step;
     }
-    ctx.strokeStyle = "rgba(220,225,232,0.22)";
+    // Far horizon line
+    ctx.strokeStyle = "rgba(220,225,232,0.28)";
     ctx.beginPath();
-    ctx.moveTo(0, 600);
-    ctx.lineTo(VW, 600);
+    ctx.moveTo(0, 580);
+    ctx.lineTo(VW, 580);
     ctx.stroke();
     return c;
   }
 
-  _renderNear(w, h) {
-    const { c, ctx } = this._layer(w, h);
-    const steel = "#232831";
-    const edge = "#9aa3b0";
+  // Near Plane: unmistakable foreground gantry + target + vertical pillar
+  _bakeNear(w, h, tint) {
+    const { c, ctx } = this._makeLayer(w, h);
+    const isGhost = tint === "ghost";
+    const fillMain = isGhost ? "rgba(224, 134, 72, 0.42)" : "#1f242e";
+    const strokeMain = isGhost ? "rgba(255, 162, 82, 0.85)" : "#c5ccd8";
+    const accent = isGhost ? "rgba(255, 146, 70, 0.9)" : "#e0a458";
 
-    // Pillars
-    ctx.fillStyle = "#1b1f26";
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 2;
-    [330, 1210].forEach((px) => {
-      ctx.fillRect(px, 330, 60, 570);
-      ctx.strokeRect(px, 330, 60, 570);
-      for (let y = 360; y < 880; y += 46) {
+    // Two vertical foreground pillars
+    [430, 1110].forEach((px) => {
+      ctx.fillStyle = fillMain;
+      ctx.fillRect(px, 280, 60, 620);
+      ctx.strokeStyle = strokeMain;
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(px, 280, 60, 620);
+      ctx.strokeStyle = isGhost ? "rgba(255, 162, 82, 0.45)" : "rgba(197, 204, 216, 0.35)";
+      for (let y = 320; y < 860; y += 54) {
         ctx.beginPath();
         ctx.moveTo(px, y);
-        ctx.lineTo(px + 60, y + 30);
-        ctx.strokeStyle = "rgba(154,163,176,0.45)";
+        ctx.lineTo(px + 60, y + 32);
         ctx.stroke();
       }
-      ctx.strokeStyle = edge;
     });
 
-    // Truss cables into the overlap band
-    ctx.strokeStyle = "rgba(200,208,220,0.75)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(390, 330);
-    ctx.lineTo(735, 520);
-    ctx.moveTo(1210, 330);
-    ctx.lineTo(865, 520);
-    ctx.stroke();
+    // Top steel crossbar
+    ctx.fillStyle = fillMain;
+    ctx.fillRect(360, 265, 880, 78);
+    ctx.strokeStyle = strokeMain;
+    ctx.lineWidth = 2.6;
+    ctx.strokeRect(360, 265, 880, 78);
 
-    // Main beam
-    ctx.fillStyle = steel;
-    ctx.fillRect(260, 250, 1080, 80);
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(260, 250, 1080, 80);
-    // Hazard ends
-    [260, 1220].forEach((hx) => {
+    // Hazard stripe ends
+    [360, 1140].forEach((hx) => {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(hx, 250, 120, 80);
+      ctx.rect(hx, 265, 100, 78);
       ctx.clip();
-      for (let s = -100; s < 220; s += 28) {
-        ctx.fillStyle = "rgba(224,164,88,0.88)";
+      ctx.fillStyle = accent;
+      for (let s = -80; s < 180; s += 26) {
         ctx.beginPath();
-        ctx.moveTo(hx + s, 330);
-        ctx.lineTo(hx + s + 14, 330);
-        ctx.lineTo(hx + s + 94, 250);
-        ctx.lineTo(hx + s + 80, 250);
+        ctx.moveTo(hx + s, 343);
+        ctx.lineTo(hx + s + 13, 343);
+        ctx.lineTo(hx + s + 91, 265);
+        ctx.lineTo(hx + s + 78, 265);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
     });
-    // Rivets
-    ctx.fillStyle = "#aab2be";
-    for (let rx = 400; rx < 1210; rx += 48) {
-      ctx.beginPath();
-      ctx.arc(rx, 262, 3, 0, Math.PI * 2);
-      ctx.arc(rx, 318, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = "#d6dbe3";
+
+    // Clear title stencil on the beam
+    ctx.fillStyle = isGhost ? "rgba(255, 184, 118, 0.9)" : "#eef1f6";
     ctx.font = "600 30px 'JetBrains Mono', monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("BOK·GENG  //  FPGA 275 FPS  //  STITCH-01", 800, 292);
+    ctx.fillText("APAP  //  LOCAL MESH  //  275 FPS", 800, 305);
 
-    // Calibration target (strong feature in the overlap band)
-    const cx = 800;
-    const cy = 560;
-    ctx.fillStyle = "#14171c";
+    // Suspension cables meeting center calibration target
+    ctx.strokeStyle = strokeMain;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(cx, cy, 86, 0, Math.PI * 2);
+    ctx.moveTo(490, 343);
+    ctx.lineTo(735, 495);
+    ctx.moveTo(1110, 343);
+    ctx.lineTo(865, 495);
+    ctx.stroke();
+
+    // Central high-contrast calibration target & pillar (instant visual check!)
+    const cx = 800;
+    const cy = 530;
+    ctx.fillStyle = isGhost ? "rgba(255, 152, 76, 0.25)" : "#12151b";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 92, 0, Math.PI * 2);
     ctx.fill();
     for (let q = 0; q < 4; q += 1) {
-      ctx.fillStyle = q % 2 === 0 ? "#e6e9ee" : "#15181d";
+      ctx.fillStyle =
+        q % 2 === 0
+          ? isGhost
+            ? "rgba(255, 166, 92, 0.55)"
+            : "#eef1f6"
+          : isGhost
+            ? "rgba(224, 120, 56, 0.22)"
+            : "#171b22";
       ctx.beginPath();
       ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, 70, (q * Math.PI) / 2, ((q + 1) * Math.PI) / 2);
+      ctx.arc(cx, cy, 74, (q * Math.PI) / 2, ((q + 1) * Math.PI) / 2);
       ctx.closePath();
       ctx.fill();
     }
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = strokeMain;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.arc(cx, cy, 86, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 92, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(cx, cy, 40, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(224,164,88,0.9)";
+    ctx.arc(cx, cy, 42, 0, Math.PI * 2);
     ctx.stroke();
-    // Target post
-    ctx.fillStyle = "#1b1f26";
-    ctx.fillRect(cx - 9, cy + 86, 18, 254);
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(cx - 9, cy + 86, 18, 254);
+
+    // Vertical support stand
+    ctx.fillStyle = fillMain;
+    ctx.fillRect(cx - 11, cy + 92, 22, 278);
+    ctx.strokeStyle = strokeMain;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - 11, cy + 92, 22, 278);
+
     return c;
   }
 
-  // ---------- Simulation ----------
-  _disparity() {
-    // Virtual px of parallax between the two cameras for the near structure
-    return 5 + Math.pow(1 - this.depth, 1.6) * 92;
+  _parallaxPx() {
+    // 0 -> 78 virtual px of near-plane disparity
+    return 4 + Math.pow(this.depth, 1.25) * 74;
   }
 
-  // Draw the near layer with a horizontal offset function per strip, using
-  // left-camera content left of the band and right-camera content right of it.
-  _drawNear(ctx, offsetForStrip) {
+  // Draw the APAP (deformed) or Global (rigid) mesh grid overlay
+  _drawMesh(ctx, { warped, parallax }) {
+    if (!this.showMesh) return;
     const s = this.scale;
-    const W = this.canvas.width;
-    const H = this.canvas.height;
-    const bx0 = BAND_X0 * s;
-    const bx1 = BAND_X1 * s;
-    const stripH = H / STRIPS;
-    const slices = 10;
-    const sliceW = (bx1 - bx0) / slices;
+    const cw = VW / COLS;
+    const ch = VH / ROWS;
 
-    let uniform = true;
-    const first = offsetForStrip(0);
-    for (let i = 1; i < STRIPS; i += 1) {
-      if (Math.abs(offsetForStrip(i) - first) > 0.05) {
-        uniform = false;
-        break;
+    const pt = (col, row) => {
+      const vx = col * cw;
+      const vy = row * ch;
+      if (!warped) {
+        return { x: vx * s, y: vy * s, w: 0 };
+      }
+      // Moving-DLT spatially varying local homography warp around near features
+      const w = gaussianWeight(vx, vy);
+      const bendX = -w * parallax * 0.72;
+      const bendY = w * parallax * 0.22 * ((vy - 500) / 360);
+      return { x: (vx + bendX) * s, y: (vy + bendY) * s, w };
+    };
+
+    const grid = [];
+    for (let r = 0; r <= ROWS; r += 1) {
+      grid[r] = [];
+      for (let c = 0; c <= COLS; c += 1) {
+        grid[r][c] = pt(c, r);
       }
     }
-    const rows = uniform ? [[0, H, first]] : Array.from({ length: STRIPS }, (_, i) => [i * stripH, stripH + 0.5, offsetForStrip(i)]);
 
-    rows.forEach(([y, h, offV]) => {
-      const off = offV * s;
-      // Left camera region
-      ctx.drawImage(this.near, 0, y, bx0, h, 0, y, bx0, h);
-      // Right camera region (shifted by residual parallax)
-      const srcX = Math.max(0, bx1 - off);
-      const srcW = W - srcX;
-      ctx.drawImage(this.near, srcX, y, srcW, h, srcX + off, y, srcW, h);
-      // Feathered overlap band: cross-fade both cameras
-      for (let k = 0; k < slices; k += 1) {
-        const x = bx0 + k * sliceW;
-        const a = (k + 0.5) / slices;
-        ctx.globalAlpha = 1 - a;
-        ctx.drawImage(this.near, x, y, sliceW + 0.5, h, x, y, sliceW + 0.5, h);
-        ctx.globalAlpha = a;
-        const sx = x - off;
-        if (sx >= 0) ctx.drawImage(this.near, sx, y, sliceW + 0.5, h, x, y, sliceW + 0.5, h);
-      }
-      ctx.globalAlpha = 1;
-    });
-  }
-
-  _crosshair(ctx, x, y, color, size = 14) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(x - size, y);
-    ctx.lineTo(x - 4, y);
-    ctx.moveTo(x + 4, y);
-    ctx.lineTo(x + size, y);
-    ctx.moveTo(x, y - size);
-    ctx.lineTo(x, y - 4);
-    ctx.moveTo(x, y + 4);
-    ctx.lineTo(x, y + size);
-    ctx.stroke();
-    ctx.strokeRect(x - size * 0.55, y - size * 0.55, size * 1.1, size * 1.1);
-  }
-
-  _renderFixed(ctx, d) {
-    ctx.drawImage(this.far, 0, 0);
-    this._drawNear(ctx, () => d);
-    const s = this.scale;
-    const fs = Math.max(9, 11 * (this.canvas.width / 900));
-    ctx.font = `500 ${fs}px 'JetBrains Mono', monospace`;
-    FEATURES.forEach((f) => {
-      const x = f.x * s;
-      const y = f.y * s;
-      if (f.x < BAND_X0 - 20 || f.x > BAND_X1 + 20) return;
-      const amber = "rgba(224,164,88,0.95)";
-      this._crosshair(ctx, x, y, amber, 12 * (s * 1.6));
-      this._crosshair(ctx, x + d * s, y, "rgba(224,164,88,0.55)", 12 * (s * 1.6));
-      ctx.strokeStyle = "rgba(224,164,88,0.6)";
-      ctx.setLineDash([3, 3]);
+    ctx.lineWidth = warped ? 1.15 : 1;
+    // Horizontal & vertical mesh lines
+    for (let r = 0; r <= ROWS; r += 1) {
       ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + d * s, y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      if (f.kind === "target") {
-        ctx.fillStyle = amber;
-        ctx.textAlign = "left";
-        ctx.fillText(`Δ ${d.toFixed(0)}px`, x + d * s + 14, y - 16 * s * 1.6);
+      for (let c = 0; c <= COLS; c += 1) {
+        const p = grid[r][c];
+        if (c === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
       }
-    });
+      ctx.strokeStyle = warped ? "rgba(212, 224, 240, 0.34)" : "rgba(224, 152, 86, 0.24)";
+      ctx.stroke();
+    }
+    for (let c = 0; c <= COLS; c += 1) {
+      ctx.beginPath();
+      for (let r = 0; r <= ROWS; r += 1) {
+        const p = grid[r][c];
+        if (r === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = warped ? "rgba(212, 224, 240, 0.34)" : "rgba(224, 152, 86, 0.24)";
+      ctx.stroke();
+    }
+
+    // Highlight Moving-DLT weighted vertices where APAP actively warps
+    if (warped) {
+      for (let r = 1; r < ROWS; r += 1) {
+        for (let c = 1; c < COLS; c += 1) {
+          const p = grid[r][c];
+          if (p.w > 0.22) {
+            const rad = (2 + p.w * 3.2) * (s * 1.4);
+            ctx.fillStyle =
+              p.w > 0.62
+                ? `rgba(224, 164, 88, ${(0.55 + p.w * 0.4).toFixed(2)})`
+                : `rgba(220, 225, 232, ${(0.35 + p.w * 0.5).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
   }
 
-  _renderFpga(ctx, d) {
-    ctx.drawImage(this.far, 0, 0);
-    this._drawNear(ctx, (i) => d - this.aligned[i]);
+  _drawGlobal(ctx, parallax) {
     const s = this.scale;
     const W = this.canvas.width;
     const H = this.canvas.height;
-    const fs = Math.max(9, 11 * (W / 900));
-    ctx.font = `500 ${fs}px 'JetBrains Mono', monospace`;
-    FEATURES.forEach((f) => {
-      const strip = Math.min(STRIPS - 1, Math.floor((f.y / VH) * STRIPS));
-      const res = d - this.aligned[strip];
-      const locked = Math.abs(res) < 1.2;
-      const x = f.x * s;
-      const y = f.y * s;
-      this._crosshair(ctx, x, y, locked ? "rgba(220,225,232,0.95)" : "rgba(224,164,88,0.85)", 12 * (s * 1.6));
-      if (f.kind === "target") {
-        ctx.fillStyle = locked ? "rgba(220,225,232,0.95)" : "rgba(224,164,88,0.95)";
-        ctx.textAlign = "left";
-        ctx.fillText(locked ? "LOCK" : `Δ ${Math.abs(res).toFixed(0)}px`, x + 22 * s * 1.6, y - 16 * s * 1.6);
-      }
-    });
+    const off = parallax * s;
 
-    // Line-buffer scan
-    const y = this.scanY * H;
-    const g = ctx.createLinearGradient(0, y - 26 * s * 1.6, 0, y);
-    g.addColorStop(0, "rgba(220,225,232,0)");
-    g.addColorStop(1, "rgba(220,225,232,0.16)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, y - 26 * s * 1.6, W, 26 * s * 1.6);
-    ctx.fillStyle = "rgba(235,240,246,0.9)";
-    ctx.fillRect(0, y, W, Math.max(1, s * 1.6));
-    ctx.fillStyle = "rgba(220,225,232,0.85)";
+    // Far plane aligned cleanly
+    ctx.drawImage(this.farLayer, 0, 0);
+
+    // Near plane: CAM-L + shifted CAM-R double-vision ghosting!
+    ctx.globalAlpha = 0.84;
+    ctx.drawImage(this.nearClean, -off * 0.45, 0);
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(this.nearGhost, off * 0.55, 0);
+    ctx.globalAlpha = 1;
+
+    // Rigid global grid overlay (shows single un-warped matrix)
+    this._drawMesh(ctx, { warped: false, parallax });
+
+    // Visual error bracket on the foreground target
+    const txL = (800 - parallax * 0.45) * s;
+    const txR = (800 + parallax * 0.55) * s;
+    const ty = 648 * s;
+    ctx.strokeStyle = "#ff9a3c";
+    ctx.lineWidth = Math.max(1.4, 2 * s);
+    ctx.beginPath();
+    ctx.moveTo(txL, ty - 8 * s);
+    ctx.lineTo(txL, ty + 8 * s);
+    ctx.moveTo(txL, ty);
+    ctx.lineTo(txR, ty);
+    ctx.moveTo(txR, ty - 8 * s);
+    ctx.lineTo(txR, ty + 8 * s);
+    ctx.stroke();
+
+    const fs = Math.max(10, 12.5 * (W / 900));
+    ctx.font = `600 ${fs}px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = "#ff9a3c";
     ctx.textAlign = "right";
-    const row = String(Math.floor(this.scanY * 1080)).padStart(4, "0");
-    ctx.fillText(`LINE BUF · ROW ${row}`, W - 10 * s * 1.6, y - 6 * s * 1.6);
+    ctx.fillText(`GHOST Δ ${parallax.toFixed(0)}px`, 760 * s, ty + 24 * s);
+
+    // Subtle plane guide labels
+    ctx.fillStyle = "rgba(220, 225, 232, 0.42)";
+    ctx.font = `500 ${Math.max(9, 10 * (W / 900))}px 'JetBrains Mono', monospace`;
+    ctx.textAlign = "left";
+    ctx.fillText("FAR PLANE: OK", 14 * s * 1.4, 566 * s);
+    ctx.fillStyle = "rgba(255, 154, 60, 0.85)";
+    ctx.fillText("NEAR PLANE: SPLIT", 14 * s * 1.4, 616 * s);
+  }
+
+  _drawApap(ctx, parallax) {
+    const s = this.scale;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+
+    // Far plane + perfectly aligned near plane via APAP local mesh homography
+    ctx.drawImage(this.farLayer, 0, 0);
+    ctx.drawImage(this.nearClean, 0, 0);
+
+    // Live deformed APAP local mesh grid showing Moving-DLT warping!
+    this._drawMesh(ctx, { warped: true, parallax });
+
+    // Subtle FPGA row-pipeline scanline
+    const sy = this.scanY * H;
+    const g = ctx.createLinearGradient(0, sy - 24 * s * 1.4, 0, sy);
+    g.addColorStop(0, "rgba(220, 225, 232, 0)");
+    g.addColorStop(1, "rgba(220, 225, 232, 0.14)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, sy - 24 * s * 1.4, W, 24 * s * 1.4);
+    ctx.fillStyle = "rgba(235, 240, 248, 0.72)";
+    ctx.fillRect(0, sy, W, Math.max(1, s * 1.4));
+
+    // Locked status badge under target (right of center divider)
+    const fs = Math.max(10, 12.5 * (W / 900));
+    ctx.font = `600 ${fs}px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = "#dce4f0";
+    ctx.textAlign = "left";
+    ctx.fillText("APAP LOCK · Δ 0.4px", 840 * s, 672 * s);
+
+    // Subtle plane guide labels on right
+    ctx.fillStyle = "rgba(220, 225, 232, 0.5)";
+    ctx.font = `500 ${Math.max(9, 10 * (W / 900))}px 'JetBrains Mono', monospace`;
+    ctx.textAlign = "right";
+    ctx.fillText("FAR PLANE: OK", W - 14 * s * 1.4, 566 * s);
+    ctx.fillStyle = "rgba(220, 225, 232, 0.85)";
+    ctx.fillText("NEAR PLANE: MESH LOCKED", W - 14 * s * 1.4, 616 * s);
   }
 
   _frame(dt) {
     const ctx = this.ctx;
     const W = this.canvas.width;
     const H = this.canvas.height;
-    if (!this.far || W < 4) return;
+    if (!this.farLayer || W < 4) return;
     this._t += dt;
 
-    // Idle auto-demo keeps the monitor alive until someone touches it
-    const idle = performance.now() - this.lastInteract > 5000;
-    if (idle) {
-      this.depth = 0.5 + 0.42 * Math.sin(this._t * 0.55);
+    // Gentle idle breathing demonstration until user drags the slider
+    if (performance.now() - this.lastInteract > 5500) {
+      this.depth = 0.56 + 0.36 * Math.sin(this._t * 0.65);
       if (this.rangeEl) this.rangeEl.value = String(this.depth);
     }
 
-    const d = this._disparity();
-    const prevScan = this.scanY;
-    this.scanY += dt / 0.85;
-    const wrapped = this.scanY >= 1;
-    if (wrapped) this.scanY -= 1;
-    // Strips the scan passed this frame get re-aligned to the current depth
-    for (let i = 0; i < STRIPS; i += 1) {
-      const sy = (i + 0.5) / STRIPS;
-      const passed = wrapped ? sy >= prevScan || sy < this.scanY : sy >= prevScan && sy < this.scanY;
-      if (passed) this.aligned[i] = d;
-    }
+    this.scanY = (this.scanY + dt / 1.1) % 1;
+    const parallax = this._parallaxPx();
 
     ctx.clearRect(0, 0, W, H);
     if (this.mode === "fixed") {
-      this._renderFixed(ctx, d);
+      this._drawGlobal(ctx, parallax);
     } else if (this.mode === "fpga") {
-      this._renderFpga(ctx, d);
+      this._drawApap(ctx, parallax);
     } else {
       const xs = this.split * W;
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, xs, H);
       ctx.clip();
-      this._renderFixed(ctx, d);
+      this._drawGlobal(ctx, parallax);
       ctx.restore();
+
       ctx.save();
       ctx.beginPath();
       ctx.rect(xs, 0, W - xs, H);
       ctx.clip();
-      this._renderFpga(ctx, d);
+      this._drawApap(ctx, parallax);
       ctx.restore();
     }
 
-    // Overlap band markers
-    const s = this.scale;
-    ctx.strokeStyle = "rgba(220,225,232,0.22)";
-    ctx.setLineDash([4, 6]);
-    ctx.lineWidth = 1;
-    [BAND_X0, BAND_X1].forEach((bx) => {
-      ctx.beginPath();
-      ctx.moveTo(bx * s, 0);
-      ctx.lineTo(bx * s, H);
-      ctx.stroke();
-    });
-    ctx.setLineDash([]);
-
-    let res = 0;
-    for (let i = 0; i < STRIPS; i += 1) res += Math.abs(d - this.aligned[i]);
-    res = res / STRIPS + 0.3;
     if (this.errEl) {
-      const txt = this.mode === "fixed" ? `Δ ${d.toFixed(0)}px` : this.mode === "fpga" ? `Δ ${res.toFixed(1)}px` : `${d.toFixed(0)} → ${res.toFixed(1)}px`;
+      const txt =
+        this.mode === "fixed"
+          ? `${parallax.toFixed(0)}px`
+          : this.mode === "fpga"
+            ? "0.4px"
+            : `${parallax.toFixed(0)} → 0.4px`;
       if (txt !== this._lastErr) {
         this._lastErr = txt;
         this.errEl.textContent = txt;

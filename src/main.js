@@ -2,7 +2,7 @@ import "./styles/main.css";
 import "./styles/titanium.css";
 import gsap from "gsap";
 import { CONTACT_INFO } from "./data/resume.js";
-import { STOPS, TRANSLATIONS, WORK_INDEX } from "./data/site.js";
+import { PROFILE_BEATS, STOPS, TRANSLATIONS, WORK_INDEX } from "./data/site.js";
 import { CinemaScrollStage } from "./scene/CinemaScrollStage.js";
 import { AtmosphereLayer } from "./scene/AtmosphereLayer.js";
 import { PipModal } from "./components/PipModal.js";
@@ -23,16 +23,18 @@ function bandOpacity(p, a, b, c, d) {
 }
 
 const ACT_WINDOWS = [
-  { id: 0, a: -0.05, b: 0.0, c: 0.09, d: 0.2, center: 0.0 },
-  { id: 1, a: 0.48, b: 0.56, c: 0.64, d: 0.695, center: 0.6 },
-  { id: 2, a: 0.695, b: 0.735, c: 0.81, d: 0.87, center: 0.763 },
-  { id: 3, a: 0.87, b: 0.935, c: 1.0, d: 1.05, center: 1.0 },
+  { id: 0, a: -0.05, b: 0.0, c: 0.08, d: 0.16, center: 0.0 },
+  { id: 1, a: 0.17, b: 0.23, c: 0.34, d: 0.42, center: 0.27 },
+  { id: 2, a: 0.49, b: 0.56, c: 0.64, d: 0.695, center: 0.6 },
+  { id: 3, a: 0.695, b: 0.735, c: 0.81, d: 0.87, center: 0.763 },
+  { id: 4, a: 0.87, b: 0.935, c: 1.0, d: 1.05, center: 1.0 },
 ];
 
-// Virtual camera exposure curve (EV stops) — light -> dim -> light -> deep dim
+// Virtual camera exposure curve (EV stops) — 00 bright -> 01 front slight tint -> 02 back dim -> 03 side bright -> 04 deep dim
 const EV_KEYS = [
   { p: 0.0, ev: 0.0 },
-  { p: 0.36, ev: -0.15 },
+  { p: 0.27, ev: -0.25 },
+  { p: 0.43, ev: -0.2 },
   { p: 0.6, ev: -1.8 },
   { p: 0.763, ev: -0.4 },
   { p: 1.0, ev: -2.0 },
@@ -82,6 +84,7 @@ class PortfolioApp {
     this.hudStopEl = document.querySelector("[data-hud-stop]");
     this.actEls = Array.from(document.querySelectorAll("[data-act]"));
     this.navBtns = Array.from(document.querySelectorAll("[data-nav-stop]"));
+    this.profileBeatsEl = document.querySelector("[data-profile-beats]");
     this.workIndexEl = document.querySelector("[data-work-index]");
     this.toastEl = document.querySelector("[data-toast]");
     this.benchEl = document.querySelector("[data-bench]");
@@ -94,6 +97,7 @@ class PortfolioApp {
     this._initPipModal();
     this._initWorkbench();
     this._initScrubRing();
+    this._renderProfileBeats();
     this._renderWorkIndex();
     this._applyLanguage("zh");
     this._bindInteractions();
@@ -211,6 +215,30 @@ class PortfolioApp {
     this.audio?.playSwitch();
   }
 
+  _renderProfileBeats() {
+    if (!this.profileBeatsEl) return;
+    const isZh = this.lang === "zh";
+    this.profileBeatsEl.innerHTML = PROFILE_BEATS.map(
+      (b) => `
+        <button type="button" class="beat-row${b.lab ? " is-lab" : ""}" data-open-project="${b.projectId}">
+          <span class="beat-year">${b.year}</span>
+          <span class="beat-copy">
+            <strong>${isZh ? b.titleZh : b.titleEn}</strong>
+            <small>${isZh ? b.descZh : b.descEn}</small>
+          </span>
+          <span class="beat-cta">${isZh ? b.ctaZh : b.ctaEn}</span>
+        </button>
+      `
+    ).join("");
+
+    this.profileBeatsEl.querySelectorAll("[data-open-project]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.audio?.playLatch();
+        this.pipModal.open("project", btn.dataset.openProject);
+      });
+    });
+  }
+
   _renderWorkIndex() {
     if (!this.workIndexEl) return;
     const isZh = this.lang === "zh";
@@ -270,6 +298,7 @@ class PortfolioApp {
     const langBtn = document.querySelector("[data-lang-toggle]");
     if (langBtn) langBtn.textContent = this.lang === "zh" ? "EN" : "中";
 
+    this._renderProfileBeats();
     this._renderWorkIndex();
     this.workbench?.refreshLang();
     this.pipModal?.refresh();
@@ -366,14 +395,14 @@ class PortfolioApp {
       panel._lastOp = op;
 
       panel.style.opacity = op.toFixed(3);
-      if (idx !== 1) {
+      if (idx !== 2) {
         const dy = (p - win.center) * -28;
         panel.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
       }
       panel.classList.toggle("is-interactive", op > 0.48);
       panel.setAttribute("aria-hidden", op <= 0.08 ? "true" : "false");
 
-      if (idx === 1) {
+      if (idx === 2) {
         this.workbench?.setActive(op > 0.45);
       }
     });
@@ -398,7 +427,7 @@ class PortfolioApp {
         btn.classList.toggle("is-active", Number(btn.dataset.navStop) === dominantId);
       });
       if (this.hudStopEl) {
-        this.hudStopEl.textContent = `STOP 0${dominantId} / 03`;
+        this.hudStopEl.textContent = `STOP 0${dominantId} / 0${STOPS.length - 1}`;
       }
     }
 
@@ -545,7 +574,7 @@ class PortfolioApp {
         e.preventDefault();
         this.audio?.playChapterTick();
         this.goToStop(this._nextStopInDirection(-1));
-      } else if (e.key >= "1" && e.key <= "4") {
+      } else if (e.key >= "1" && e.key <= String(STOPS.length)) {
         this.audio?.playChapterTick();
         this.goToStop(Number(e.key) - 1);
       }

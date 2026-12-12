@@ -5,12 +5,12 @@ export const CONTACT_INFO = {
   phone: "+86 188 0169 2369",
   wechat: "18801692369",
   github: "https://github.com/morganbok",
-  locationZh: "上海 · 马来西亚籍",
-  locationEn: "Shanghai · Malaysian National",
-  educationZh: "复旦大学 · 微电子科学与工程 工学学士",
-  educationEn: "B.Eng., Microelectronics · Fudan University",
-  educationResumeZh: "复旦大学 · 微电子科学与工程 · 本科 · 集成电路与微纳电子创新学院（2021.09 – 2026.06）",
-  educationResumeEn: "Fudan University · B.Eng. Microelectronics Science & Engineering · Sep 2021 – Jun 2026",
+  locationZh: "马来西亚籍",
+  locationEn: "Malaysian National",
+  educationZh: "复旦大学 · 微电子科学与工程 工学学士（已毕业）",
+  educationEn: "B.Eng., Microelectronics · Fudan University (Graduated)",
+  educationResumeZh: "复旦大学 · 微电子科学与工程 · 工学学士（已毕业）· 集成电路与微纳电子创新学院",
+  educationResumeEn: "Fudan University · B.Eng. Microelectronics Science & Engineering (Graduated)",
 };
 
 export const PROJECT_DOSSIERS = [
