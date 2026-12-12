@@ -38,22 +38,30 @@ export class OpticalCursor {
       return { mode: "idle", label: "" };
     }
 
-    if (target.closest("[data-open-project], [data-open-pip]")) {
-      return { mode: "labeled", label: "OPEN PiP" };
+    if (target.closest("[data-open-project], [data-open-pip], [data-mon-open]")) {
+      return { mode: "labeled", label: "OPEN" };
     }
 
     if (target.closest("[data-copy]")) {
       return { mode: "labeled", label: "COPY" };
     }
 
-    const dragHeader = target.closest("[data-pip-drag-handle]");
+    if (target.closest("[data-die-stage]")) {
+      return { mode: "labeled", label: "SPIN 3D" };
+    }
+
+    if (target.closest("[data-ring-track]") && !target.closest("[data-ring-stop]")) {
+      return { mode: "labeled", label: "SCRUB" };
+    }
+
+    const dragHeader = target.closest("[data-pip-drag-handle], [data-win-drag]");
     if (dragHeader && !target.closest("button")) {
       return { mode: "labeled", label: "DRAG" };
     }
 
     if (
       target.closest(
-        ".btn-glass, .nav-link, .pip-tab, .rail-dot, .pip-proj-pill, .pip-resume-item, .brand"
+        ".btn-ti, .key-btn, .hw-switch, .chapter-btn, .pip-tab, .pip-proj-pill, .pip-resume-item, .brand, .ch-btn, .router-node, .work-row, .io-port, .ring-notch"
       )
     ) {
       return { mode: "focus", label: "" };

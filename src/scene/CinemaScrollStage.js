@@ -166,16 +166,8 @@ export class CinemaScrollStage {
     const closeZoom = 0.03 * smoothstep(0.84, 1.0, p);
     const innerZoom = openZoom + closeZoom;
 
-    // Subtle cinema frame breath during the back-orbit interlude (0.41..0.67)
-    const enterCard = smoothstep(0.41, 0.47, p);
-    const leaveCard = smoothstep(0.61, 0.67, p);
-    const cardT = Math.max(0, enterCard - leaveCard);
-
-    const frameScale = 1.0 - 0.07 * cardT;
-    const borderRadius = 20 * cardT;
-    const borderAlpha = 0.16 * cardT;
-
-    return { innerZoom, frameScale, borderRadius, borderAlpha, cardT };
+    // Titanium rebuild: no card breathing — exposure dimming handles focus instead
+    return { innerZoom, frameScale: 1, borderRadius: 0, borderAlpha: 0, cardT: 0 };
   }
 
   setScrollProgress(p) {
@@ -218,7 +210,7 @@ export class CinemaScrollStage {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      const lerpFactor = 1 - Math.exp(-dt * 8.5);
+      const lerpFactor = 1 - Math.exp(-dt * 11);
       this.smoothP += (this.targetP - this.smoothP) * lerpFactor;
       if (Math.abs(this.targetP - this.smoothP) < 0.00012) {
         this.smoothP = this.targetP;
@@ -230,23 +222,10 @@ export class CinemaScrollStage {
       );
       this.currentFrameIndex = fIdx;
 
-      const { innerZoom, frameScale, borderRadius, borderAlpha, cardT } =
-        this._computeFraming(this.smoothP);
+      const { innerZoom, cardT } = this._computeFraming(this.smoothP);
       this.currentCardT = cardT;
       this.scrollVel *= Math.exp(-dt * 5.0);
 
-      if (this.frameEl) {
-        if (cardT > 0.01 && Math.abs(this.scrollVel) > 0.002) {
-          const kineticScale =
-            frameScale - Math.min(0.016, Math.abs(this.scrollVel) * 0.012) * cardT;
-          const tiltX = Math.max(-1.6, Math.min(1.6, this.scrollVel * 1.4)) * cardT;
-          this.frameEl.style.transform = `perspective(1400px) rotateX(${tiltX.toFixed(2)}deg) scale(${kineticScale.toFixed(4)})`;
-        } else {
-          this.frameEl.style.transform = `scale(${frameScale.toFixed(4)})`;
-        }
-        this.frameEl.style.borderRadius = `${borderRadius.toFixed(2)}px`;
-        this.frameEl.style.setProperty("--frame-border-alpha", borderAlpha.toFixed(3));
-      }
 
       if (Math.abs(innerZoom - this.lastZoom) > 0.0005) {
         this.lastZoom = innerZoom;

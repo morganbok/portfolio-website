@@ -7,7 +7,7 @@ import {
   RESUME_TOOLS,
   TRANSLATIONS,
 } from "../data/resume.js";
-import { MicroSlatsLayer } from "../scene/MicroSlatsLayer.js";
+import { StitchLab } from "./StitchLab.js";
 
 function resolveAsset(path) {
   if (!path) return "";
@@ -34,7 +34,7 @@ export class PipModal {
     this.activeProjectId = PROJECT_DOSSIERS[0].id;
     this.activeVideoIdx = 0;
     this.dragOffset = { x: 0, y: 0 };
-    this.slotSlats = null;
+    this.stitchLab = null;
 
     this._renderShell();
     this._bindEvents();
@@ -66,10 +66,10 @@ export class PipModal {
           </div>
 
           <div class="pip-win-actions">
-            <button type="button" class="btn-glass btn-glass--icon" data-pip-toggle-size title="切换迷你画中画">
+            <button type="button" class="key-btn" data-pip-toggle-size title="切换迷你画中画">
               <span data-pip-size-label>缩略窗</span>
             </button>
-            <button type="button" class="btn-glass btn-glass--icon" data-pip-close aria-label="Close">✕</button>
+            <button type="button" class="key-btn" data-pip-close aria-label="Close">✕</button>
           </div>
         </div>
 
@@ -274,9 +274,9 @@ export class PipModal {
   }
 
   _destroySlotSlats() {
-    if (this.slotSlats) {
-      this.slotSlats.dispose();
-      this.slotSlats = null;
+    if (this.stitchLab) {
+      this.stitchLab.dispose();
+      this.stitchLab = null;
     }
   }
 
@@ -298,18 +298,10 @@ export class PipModal {
   _renderCaseStills(p, isZh) {
     if (p.reservedSlot) {
       return `
-        <div class="pip-media-slot case-hero-reserved">
-          <div class="pip-media-placeholder">
-            <canvas class="pip-slats-canvas" aria-hidden="true"></canvas>
-            <span class="reticle reticle-tl"></span>
-            <span class="reticle reticle-tr"></span>
-            <span class="reticle reticle-bl"></span>
-            <span class="reticle reticle-br"></span>
-            <span class="pip-slot-badge">FPGA · 275 FPS REALTIME</span>
-            <p class="pip-slot-title">${isZh ? p.reservedTitleZh : p.reservedTitleEn}</p>
-            <p class="pip-slot-sub">${isZh ? p.reservedSubZh : p.reservedSubEn}</p>
-          </div>
-        </div>
+        <section class="case-stage-block case-lab-section">
+          <div class="case-stage-label">${this._t("pip.labLabel")}</div>
+          <div class="pip-lab-host" data-pip-lab-host></div>
+        </section>
       `;
     }
 
@@ -561,14 +553,12 @@ export class PipModal {
         });
       }
 
-      const slatsCanvas = this.bodyEl.querySelector(".pip-slats-canvas");
-      if (slatsCanvas) {
-        this.slotSlats = new MicroSlatsLayer(slatsCanvas, {
-          cols: 24,
-          rows: 13,
-          speed: 0.85,
-          opacity: 0.72,
-          active: true,
+      const labHost = this.bodyEl.querySelector("[data-pip-lab-host]");
+      if (labHost) {
+        this.stitchLab = new StitchLab(labHost, {
+          getLang: this.getLang,
+          compact: false,
+          onInteract: () => this.onTabSlide(),
         });
       }
       return;
@@ -656,8 +646,8 @@ export class PipModal {
         <div class="pip-resume-footer">
           <span>${this._t("pip.resumeContact")}: ${CONTACT_INFO.email} · WeChat ${CONTACT_INFO.wechat}</span>
           <div class="pip-resume-actions">
-            <button type="button" class="btn-glass btn-glass--sm" data-pip-copy="email">${this._t("contact.copyEmail")}</button>
-            <button type="button" class="btn-glass btn-glass--sm" data-pip-copy="wechat">${this._t("contact.copyWechat")}</button>
+            <button type="button" class="key-btn" data-pip-copy="email">${this._t("contact.copyEmail")}</button>
+            <button type="button" class="key-btn" data-pip-copy="wechat">${this._t("contact.copyWechat")}</button>
           </div>
         </div>
       </div>
